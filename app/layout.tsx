@@ -2,6 +2,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import CursorTrail from "@/components/ui/cursor-trail";
+import InviteRedirect from "@/components/ui/invite-redirect";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <CursorTrail />
+        <InviteRedirect />
         {children}
       </body>
     </html>

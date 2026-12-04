@@ -1,5 +1,5 @@
 PROJECT SOURCE CODE AND DATABASE
-ROOT: my-app
+ROOT: kerja-praktik
 
 
 ======================================================================
@@ -566,172 +566,114 @@ export default function Fasilitas() {
 FILE: components/section/ppdb.tsx
 ======================================================================
 
-import {
-  ArrowRight,
-  CalendarCheck,
-  ClipboardCheck,
-  FileText,
-  GraduationCap,
-  Monitor,
-  Sprout,
-  Trophy,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+"use client";
+
+import { ArrowRight, GraduationCap } from "lucide-react";
+import { OriginButton } from "@/components/ui/origin-button";
+import { TiltedGridHero } from "@/components/ui/tilted-grid-hero";
 
 // Ubah data di bawah ini sesuai informasi resmi sekolah
 const TAHUN_AJARAN = "2027/2028";
-
-const jalur = [
-  {
-    icon: FileText,
-    title: "Pendaftaran Online",
-    date: "[isi tanggal]",
-    desc: "Isi formulir dan unggah berkas persyaratan melalui website resmi.",
-  },
-  {
-    icon: ClipboardCheck,
-    title: "Verifikasi Berkas",
-    date: "[isi tanggal]",
-    desc: "Panitia memeriksa kelengkapan dan keabsahan dokumen pendaftar.",
-  },
-  {
-    icon: Trophy,
-    title: "Seleksi",
-    date: "[isi tanggal]",
-    desc: "Seleksi sesuai jalur yang dipilih dan jurusan tujuan.",
-  },
-  {
-    icon: CalendarCheck,
-    title: "Pengumuman & Daftar Ulang",
-    date: "[isi tanggal]",
-    desc: "Cek hasil seleksi, lalu lakukan daftar ulang bagi peserta yang diterima.",
-  },
-];
-
-const persyaratan = [
-  "Lulusan SMP/MTs atau sederajat",
-  "Fotokopi ijazah / surat keterangan lulus",
-  "Fotokopi kartu keluarga dan akta kelahiran",
-  "Pas foto terbaru",
-  "Sehat jasmani dan rohani",
-];
+const LINK_DAFTAR = "https://youtube.com"; // ganti dengan alamat pendaftaran resmi
 
 const jurusan = [
   {
-    icon: Sprout,
     kode: "APHP",
     nama: "Agribisnis Pengolahan Hasil Pertanian",
-    desc: "Belajar mengolah hasil pertanian menjadi produk bernilai jual.",
+    warna: ["#10b981", "#047857"],
   },
   {
-    icon: Monitor,
     kode: "TKJ",
     nama: "Teknik Komputer dan Jaringan",
-    desc: "Belajar merakit komputer, mengelola jaringan, dan teknologi server.",
+    warna: ["#14b8a6", "#0f766e"],
+  },
+  {
+    kode: "TITL",
+    nama: "Teknik Instalasi Tenaga Listrik",
+    warna: ["#f59e0b", "#b45309"],
+  },
+  {
+    kode: "APAT",
+    nama: "Agribisnis Perikanan Air Tawar",
+    warna: ["#0ea5e9", "#1d4ed8"],
   },
 ];
+
+// Membuat gambar kartu (SVG) untuk carousel. Untuk memakai foto asli,
+// ganti `src` di `kartuJurusan` dengan path foto, misalnya "/jurusan/tkj.jpg".
+function buatKartu(kode: string, nama: string, dari: string, ke: string) {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">` +
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="${dari}"/><stop offset="1" stop-color="${ke}"/>` +
+    `</linearGradient></defs>` +
+    `<rect width="1280" height="720" fill="url(#g)"/>` +
+    `<circle cx="1110" cy="110" r="270" fill="#fff" fill-opacity=".10"/>` +
+    `<circle cx="170" cy="680" r="230" fill="#fff" fill-opacity=".08"/>` +
+    `<text x="80" y="340" font-family="Arial, Helvetica, sans-serif" font-size="240" font-weight="800" fill="#fff">${kode}</text>` +
+    `<text x="86" y="440" font-family="Arial, Helvetica, sans-serif" font-size="46" font-weight="600" fill="#fff" fill-opacity=".95">${nama}</text>` +
+    `<text x="86" y="640" font-family="Arial, Helvetica, sans-serif" font-size="28" letter-spacing="6" fill="#fff" fill-opacity=".8">SMKN PERTANIAN 1 SUKARAJA</text>` +
+    `</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+const kartuJurusan = jurusan.map((j) => ({
+  src: buatKartu(j.kode, j.nama, j.warna[0], j.warna[1]),
+  alt: j.nama,
+}));
 
 export default function Ppdb() {
   return (
     <section
       id="ppdb"
-      className="relative scroll-mt-16 overflow-hidden bg-gradient-to-b from-white via-emerald-50/60 to-white py-20 lg:py-28 dark:from-background dark:via-emerald-950/20 dark:to-background"
+      className="relative scroll-mt-16 overflow-hidden bg-gradient-to-b from-white via-emerald-50/60 to-white pb-10 lg:pb-16 dark:from-background dark:via-emerald-950/20 dark:to-background"
     >
-      {/* dekorasi latar */}
       <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-emerald-200/40 blur-3xl" />
       <div className="pointer-events-none absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-lime-200/40 blur-3xl" />
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs font-semibold text-emerald-700">
-            <GraduationCap className="h-4 w-4" />
-            PPDB {TAHUN_AJARAN}
-          </span>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-            Penerimaan Peserta Didik Baru
-          </h2>
-          <p className="mt-4 text-muted-foreground">
-            Bergabunglah bersama SMKN Pertanian 1 Sukaraja dan siapkan masa
-            depanmu di bidang pertanian dan teknologi.
-          </p>
-        </div>
+      {/* Kartu jurusan melengkung yang bisa digeser */}
+      <TiltedGridHero
+        images={kartuJurusan}
+        arrows
+        label="Daftar jurusan"
+        speed={5}
+        tileHeight={28}
+        axis={55}
+        curve={75}
+        className="h-[620px] w-full sm:h-[680px]"
+      >
+        <div className="pointer-events-none relative z-10 flex h-full flex-col items-center justify-between py-10 text-center">
+          <div className="px-6">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs font-semibold text-emerald-700">
+              <GraduationCap className="h-4 w-4" />
+              PPDB {TAHUN_AJARAN}
+            </span>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+              Penerimaan Peserta Didik Baru
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
+              Bergabunglah bersama SMKN Pertanian 1 Sukaraja dan siapkan masa
+              depanmu di bidang pertanian dan teknologi.
+            </p>
+          </div>
 
-        {/* Jurusan */}
-        <div className="mx-auto mt-12 grid max-w-4xl gap-4 sm:grid-cols-2">
-          {jurusan.map((j) => (
-            <div
-              key={j.kode}
-              className="group flex gap-4 rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:shadow-emerald-100 dark:bg-card"
+          {/* Ajakan daftar di bawah kartu */}
+          <div className="flex flex-col items-center gap-4 px-6">
+            <p className="text-xs text-muted-foreground">
+              Geser kartu atau gunakan tombol panah untuk melihat jurusan
+            </p>
+
+            <OriginButton
+              onClick={() => window.open(LINK_DAFTAR, "_blank", "noopener,noreferrer")}
+              className="pointer-events-auto h-11 rounded-full border-transparent bg-emerald-500 px-6 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white"
+              fillClassName="bg-emerald-950 dark:bg-emerald-900"
             >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white transition group-hover:rotate-6">
-                <j.icon className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-xs font-bold tracking-widest text-emerald-600">
-                  {j.kode}
-                </p>
-                <h3 className="font-semibold leading-snug">{j.nama}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{j.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Alur + persyaratan */}
-        <div className="mt-14 grid gap-8 lg:grid-cols-5">
-          <div className="lg:col-span-3">
-            <h3 className="mb-6 text-xl font-semibold">Alur Pendaftaran</h3>
-            <ol className="relative space-y-6 border-l-2 border-dashed border-emerald-200 pl-8">
-              {jalur.map((step, i) => (
-                <li key={step.title} className="relative">
-                  <span className="absolute -left-[3.2rem] flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-sm font-bold text-white ring-4 ring-white dark:ring-background">
-                    {i + 1}
-                  </span>
-                  <div className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition hover:shadow-md dark:bg-card">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="font-semibold">{step.title}</h4>
-                      <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-                        {step.date}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {step.desc}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          <div className="lg:col-span-2">
-            <div className="sticky top-24 rounded-3xl bg-gradient-to-br from-emerald-500 to-green-600 p-6 text-white shadow-xl shadow-emerald-200 sm:p-8">
-              <h3 className="text-xl font-semibold">Persyaratan Umum</h3>
-              <ul className="mt-5 space-y-3">
-                {persyaratan.map((item) => (
-                  <li key={item} className="flex items-start gap-3 text-sm">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/25 text-xs">
-                      ✓
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <Button
-                asChild
-                size="lg"
-                className="mt-8 w-full gap-2 bg-white text-emerald-700 hover:bg-emerald-50"
-              >
-                <a href="#">
-                  Daftar Sekarang <ArrowRight className="h-4 w-4" />
-                </a>
-              </Button>
-              <p className="mt-3 text-center text-xs text-white/80">
-                Ganti tautan tombol dengan alamat pendaftaran resmi.
-              </p>
-            </div>
+              Daftar Sekarang
+              <ArrowRight className="h-4 w-4" />
+            </OriginButton>
           </div>
         </div>
-      </div>
+      </TiltedGridHero>
     </section>
   );
 }
@@ -1258,109 +1200,132 @@ FILE: components/sections/ppdb.tsx
 ======================================================================
 
 ﻿import { ArrowRight, GraduationCap } from "lucide-react";
-import { TiltedGridHero, type TiltedGridImage } from "@/components/ui/tilted-grid-hero";
+import { TiltedGridHero } from "@/components/ui/tilted-grid-hero";
 
+// Ubah data di bawah ini sesuai informasi resmi sekolah
 const TAHUN_AJARAN = "2027/2028";
-const LINK_DAFTAR = "https://youtube.com"; // ganti dengan alamat pendaftaran resmi
+const LINK_DAFTAR = "#"; // ganti dengan alamat pendaftaran resmi
 
-const jurusan: TiltedGridImage[] = [
+const jurusan = [
   {
-    src: "/jurusan/aphp.png",
-    alt: "Logo jurusan Agribisnis Pengolahan Hasil Pertanian",
-    code: "APHP",
-    title: "Agribisnis Pengolahan Hasil Pertanian",
-    description:
-      "Belajar mengolah hasil pertanian, perkebunan, dan peternakan menjadi pangan olahan, termasuk pengawetan, pengemasan, dan pengendalian mutu.",
-    career: "Industri pangan atau wirausaha produk olahan.",
-    accent: "#16804a",
+    kode: "APHP",
+    nama: "Agribisnis Pengolahan Hasil Pertanian",
+    warna: ["#10b981", "#047857"],
   },
   {
-    src: "/jurusan/tkj.png",
-    alt: "Logo jurusan Teknik Komputer dan Jaringan",
-    code: "TKJ",
-    title: "Teknik Komputer dan Jaringan",
-    description:
-      "Belajar merakit dan memperbaiki komputer, memasang jaringan kabel atau nirkabel, mengelola server, serta memahami keamanan jaringan dasar.",
-    career: "Teknisi jaringan, staf IT, atau administrator jaringan.",
-    accent: "#1769aa",
+    kode: "TKJ",
+    nama: "Teknik Komputer dan Jaringan",
+    warna: ["#14b8a6", "#0f766e"],
   },
   {
-    src: "/jurusan/titl.png",
-    alt: "Logo jurusan Teknik Instalasi Tenaga Listrik",
-    code: "TITL",
-    title: "Teknik Instalasi Tenaga Listrik",
-    description:
-      "Belajar instalasi listrik rumah dan gedung, panel kontrol, perbaikan instalasi, serta keselamatan kerja kelistrikan.",
-    career: "Teknisi listrik, instalatir, atau maintenance industri.",
-    accent: "#bd7610",
+    kode: "TITL",
+    nama: "Teknik Instalasi Tenaga Listrik",
+    warna: ["#f59e0b", "#b45309"],
   },
   {
-    src: "/jurusan/atph.png",
-    alt: "Logo jurusan Agribisnis Tanaman Pangan dan Hortikultura",
-    code: "ATPH",
-    title: "Agribisnis Tanaman Pangan dan Hortikultura",
-    description:
-      "Belajar budidaya padi, palawija, sayur, dan buah—dari pembibitan hingga perawatan, pengendalian hama, panen, dan pemasaran.",
-    career: "Petani modern, penyuluh, atau pengelola usaha tani.",
-    accent: "#57822a",
-  },
-  {
-    src: "/jurusan/apat.png",
-    alt: "Logo jurusan Agribisnis Perikanan Air Tawar",
-    code: "APAT",
-    title: "Agribisnis Perikanan Air Tawar",
-    description:
-      "Belajar budidaya ikan air tawar: pembenihan, pembesaran, pengelolaan kualitas air dan pakan, serta pencegahan penyakit.",
-    career: "Pembudidaya ikan, teknisi hatchery, atau pengusaha perikanan.",
-    accent: "#147aa1",
+    kode: "APAT",
+    nama: "Agribisnis Perikanan Air Tawar",
+    warna: ["#0ea5e9", "#1d4ed8"],
   },
 ];
+
+// Membuat gambar kartu (SVG) untuk carousel. Untuk memakai foto asli,
+// ganti `src` di `kartuJurusan` dengan path foto, misalnya "/jurusan/tkj.jpg".
+function buatKartu(kode: string, nama: string, dari: string, ke: string) {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">` +
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="${dari}"/><stop offset="1" stop-color="${ke}"/>` +
+    `</linearGradient></defs>` +
+    `<rect width="1280" height="720" fill="url(#g)"/>` +
+    `<circle cx="1110" cy="110" r="270" fill="#fff" fill-opacity=".10"/>` +
+    `<circle cx="170" cy="680" r="230" fill="#fff" fill-opacity=".08"/>` +
+    `<text x="80" y="340" font-family="Arial, Helvetica, sans-serif" font-size="240" font-weight="800" fill="#fff">${kode}</text>` +
+    `<text x="86" y="440" font-family="Arial, Helvetica, sans-serif" font-size="46" font-weight="600" fill="#fff" fill-opacity=".95">${nama}</text>` +
+    `<text x="86" y="640" font-family="Arial, Helvetica, sans-serif" font-size="28" letter-spacing="6" fill="#fff" fill-opacity=".8">SMKN PERTANIAN 1 SUKARAJA</text>` +
+    `</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+const kartuJurusan = jurusan.map((j) => ({
+  src: buatKartu(j.kode, j.nama, j.warna[0], j.warna[1]),
+  alt: j.nama,
+}));
 
 export default function Ppdb() {
   return (
     <section
       id="ppdb"
-      className="relative scroll-mt-16 overflow-hidden bg-gradient-to-b from-white via-emerald-50/50 to-white dark:from-background dark:via-emerald-950/20 dark:to-background"
+      className="relative scroll-mt-16 overflow-hidden bg-gradient-to-b from-white via-emerald-50/60 to-white pb-10 lg:pb-16 dark:from-background dark:via-emerald-950/20 dark:to-background"
     >
+      <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-emerald-200/40 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-lime-200/40 blur-3xl" />
+
+      {/* Kartu jurusan melengkung yang bisa digeser */}
       <TiltedGridHero
-        images={jurusan}
+        images={kartuJurusan}
         arrows
-        label="Kartu berjalan program keahlian"
+        label="Daftar jurusan"
         speed={5}
-        tileHeight={44}
-        aspectRatio={1.4}
-        maxTileWidth={84}
+        tileHeight={28}
         axis={55}
-        curve={5}
-        fade={2}
-        className="h-[560px] w-full sm:h-[580px]"
+        curve={75}
+        className="h-[620px] w-full sm:h-[680px]"
       >
-        <div className="pointer-events-none relative z-10 flex h-full flex-col items-center justify-between py-6 text-center sm:py-8">
-          <div className="px-5 sm:px-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/90 px-3.5 py-1 text-[11px] font-semibold text-emerald-700 shadow-sm">
+        <div className="pointer-events-none relative z-10 flex h-full flex-col items-center justify-between py-10 text-center">
+          <div className="px-6">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs font-semibold text-emerald-700">
               <GraduationCap className="h-4 w-4" />
-              PPDB {TAHUN_AJARAN} · 5 JURUSAN
+              PPDB {TAHUN_AJARAN}
             </span>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-              Kenali Jurusan dan{" "}
-              <span className="text-emerald-600">Peluangmu</span>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+              Penerimaan Peserta Didik Baru
             </h2>
-            <p className="mx-auto mt-2 max-w-xl text-xs text-muted-foreground sm:text-sm">
-              Geser kartu untuk mengenal program keahlian dan peluang kariernya.
+            <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
+              Bergabunglah bersama SMKN Pertanian 1 Sukaraja dan siapkan masa
+              depanmu di bidang pertanian dan teknologi.
             </p>
           </div>
 
-          <div className="pointer-events-auto px-6">
-            <a
-              href={LINK_DAFTAR}
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-900/10 transition hover:-translate-y-0.5 hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300"
-            >
-              Daftar Sekarang
-              <ArrowRight className="h-4 w-4" />
-            </a>
+          {/* Ajakan daftar di bawah kartu */}
+          <div className="flex flex-col items-center gap-4 px-6">
+            <p className="text-xs text-muted-foreground">
+              Geser kartu atau gunakan tombol panah untuk melihat jurusan
+            </p>
+
+            <div className="pointer-events-auto relative inline-flex">
+              <span
+                aria-hidden
+                className="absolute inset-0 rounded-full bg-emerald-400/40 motion-safe:animate-ping [animation-duration:2.6s]"
+              />
+              <a
+                href={LINK_DAFTAR}
+                className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-gradient-to-r from-emerald-500 via-emerald-500 to-lime-500 py-3.5 pl-8 pr-4 text-base font-bold text-white shadow-xl shadow-emerald-300/60 transition duration-300 hover:-translate-y-1 hover:scale-105 hover:shadow-2xl hover:shadow-emerald-400/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 active:scale-95"
+              >
+                <span
+                  aria-hidden
+                  className="ppdb-shine pointer-events-none absolute inset-y-0 w-1/4 -skew-x-12 bg-white/40"
+                />
+                <span className="relative">Daftar Sekarang</span>
+                <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/25 transition duration-300 group-hover:translate-x-1 group-hover:bg-white group-hover:text-emerald-600">
+                  <ArrowRight className="h-5 w-5" />
+                </span>
+              </a>
+            </div>
           </div>
         </div>
       </TiltedGridHero>
+
+      <style>{`
+        @keyframes ppdb-shine {
+          0% { left: -30%; }
+          55%, 100% { left: 130%; }
+        }
+        .ppdb-shine { animation: ppdb-shine 3.2s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .ppdb-shine { animation: none; display: none; }
+        }
+      `}</style>
     </section>
   );
 }
@@ -5164,7 +5129,6 @@ FILE: components/ui/tilted-grid-hero.tsx
 "use client";
 
 import * as React from "react";
-import NextImage from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -5194,11 +5158,10 @@ function measure(
   aspect: number,
   gap: number,
   bend: number,
-  maxTileWidth: number,
 ) {
   const h = Math.min(
     (tile / 100) * height,
-    ((maxTileWidth / 100) * width) / aspect,
+    ((MAX_WIDTH / 100) * width) / aspect,
   );
   const radius = width * arc(bend);
   if (!(h > 0) || !(radius > 0))
@@ -5223,11 +5186,6 @@ function measure(
 export type TiltedGridImage = {
   src: string;
   alt?: string;
-  code?: string;
-  title?: string;
-  description?: string;
-  career?: string;
-  accent?: string;
 };
 
 export type TiltedGridHeroProps = {
@@ -5238,8 +5196,6 @@ export type TiltedGridHeroProps = {
   tileHeight?: number;
   /** Lebar kartu dibagi tinggi. @default 16 / 9 */
   aspectRatio?: number;
-  /** Lebar maksimum kartu sebagai persentase hero. @default 55 */
-  maxTileWidth?: number;
   /** Jarak antar kartu, persen dari tinggi kartu. @default 6 */
   gap?: number;
   /** Posisi vertikal baris kartu, persen dari tinggi hero. @default 56 */
@@ -5263,7 +5219,6 @@ export function TiltedGridHero({
   speed = 4,
   tileHeight = 26,
   aspectRatio = 16 / 9,
-  maxTileWidth = MAX_WIDTH,
   gap = 6,
   axis = 56,
   curve = 80,
@@ -5302,17 +5257,9 @@ export function TiltedGridHero({
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
-
-    const update = (width: number, height: number) => {
-      const next = measure(
-        width,
-        height,
-        tileHeight,
-        aspectRatio,
-        gap,
-        bend,
-        maxTileWidth,
-      );
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      const next = measure(width, height, tileHeight, aspectRatio, gap, bend);
       setLayout((prev) =>
         prev?.columns === next.columns &&
         prev.sweep === next.sweep &&
@@ -5320,29 +5267,21 @@ export function TiltedGridHero({
           ? prev
           : next,
       );
-    };
-
-    // Ukur langsung saat mount agar carousel tidak menunggu callback observer.
-    const initial = el.getBoundingClientRect();
-    update(initial.width, initial.height);
-
-    const ro = new ResizeObserver(([entry]) => {
-      update(entry.contentRect.width, entry.contentRect.height);
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [tileHeight, aspectRatio, gap, bend, maxTileWidth]);
+  }, [tileHeight, aspectRatio, gap, bend]);
 
   React.useEffect(() => {
     for (const { src } of images) new Image().src = src;
   }, [images]);
 
-  const { columns, unit } =
-    layout ?? measure(1200, 560, tileHeight, aspectRatio, gap, bend, maxTileWidth);
+  const { columns, sweep, unit, limit, perPx } =
+    layout ?? measure(1200, 560, tileHeight, aspectRatio, gap, bend);
 
   const u = (n: number) =>
     `calc(${+n.toFixed(4)} * min(${tileHeight}cqh, ${+(
-      maxTileWidth / aspectRatio
+      MAX_WIDTH / aspectRatio
     ).toFixed(4)}cqw))`;
 
   const r = 100 * arc(bend);
@@ -5361,8 +5300,6 @@ export function TiltedGridHero({
     const spacing = loop / layout.columns;
     m.step = spacing;
     m.perPx = layout.perPx;
-    // Selaraskan satu kartu tepat di tengah saat jumlah kolom ganjil.
-    m.pos = layout.columns % 2 === 1 ? spacing / 2 : 0;
     const v0 = speed > 0 ? spacing / speed : 0;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -5493,7 +5430,7 @@ export function TiltedGridHero({
         aria-hidden
         className="pointer-events-none absolute inset-0 transition-opacity duration-500"
         style={{
-          opacity: 1,
+          opacity: layout ? 1 : 0,
           perspective: `${+(r * CAMERA).toFixed(3)}cqw`,
           perspectiveOrigin: `50% ${axis}%`,
           maskImage: mask,
@@ -5520,113 +5457,44 @@ export function TiltedGridHero({
                 willChange: "transform",
               }}
             >
-              {img?.title ? (
-                <article className="absolute inset-0 overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-slate-900 shadow-lg shadow-slate-900/10">
-                  <div
-                    className="absolute inset-x-0 top-0 h-1"
-                    style={{ backgroundColor: img.accent ?? "#10b981" }}
-                  />
-                  <div className="flex h-full flex-col p-3 sm:p-4">
-                    <div className="flex min-w-0 shrink-0 items-center gap-2.5">
-                      <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-slate-200 sm:h-14 sm:w-14">
-                        <NextImage
-                          src={img.src}
-                          alt=""
-                          fill
-                          sizes="(max-width: 640px) 48px, 56px"
-                          className="object-contain"
-                          draggable={false}
-                        />
-                      </span>
-                      <div className="min-w-0">
-                        {img.code && (
-                          <span
-                            className="inline-flex rounded-full bg-slate-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide sm:text-[10px]"
-                            style={{ color: img.accent ?? "#047857" }}
-                          >
-                            {img.code}
-                          </span>
-                        )}
-                        <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug sm:text-[15px]">
-                          {img.title}
-                        </h3>
-                      </div>
-                    </div>
-
-                    {img.description && (
-                      <div className="mt-2 min-h-0 flex-1 border-t border-slate-100 pt-2">
-                        <p className="line-clamp-4 text-[11px] leading-relaxed text-slate-600 sm:text-xs">
-                          {img.description}
-                        </p>
-                      </div>
-                    )}
-
-                    {img.career && (
-                      <div className="mt-2 flex shrink-0 items-start gap-1.5 rounded-md bg-slate-50 px-2 py-1.5">
-                        <span
-                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: img.accent ?? "#10b981" }}
-                        />
-                        <p className="min-w-0 text-[10px] leading-snug text-slate-700 sm:text-[11px]">
-                          <span className="font-semibold text-slate-500">Prospek: </span>
-                          {img.career}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </article>
-              ) : (
-                Array.from({ length: SLICES }, (_, k) => (
-                  <div
-                    key={k}
-                    className={cn(
-                      "absolute top-0 overflow-hidden bg-muted",
-                      k === 0 && "rounded-l-lg",
-                      k === SLICES - 1 && "rounded-r-lg",
-                    )}
-                    style={{
-                      left: u((aspectRatio - share) / 2),
-                      width:
-                        k === SLICES - 1 ? u(share) : `calc(${u(share)} + 1px)`,
-                      height: u(1),
-                      transform: turn(
-                        (aspectRatio / 2 - (k + 0.5) * share) * unit,
-                      ),
-                    }}
-                  >
-                    {img ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={img.src}
-                        alt=""
-                        draggable={false}
-                        className="absolute top-0 max-w-none object-cover"
-                        style={{
-                          left: u(-k * share),
-                          width: u(aspectRatio),
-                          height: u(1),
-                        }}
-                      />
-                    ) : null}
-                  </div>
-                ))
-              )}
+              {Array.from({ length: SLICES }, (_, k) => (
+                <div
+                  key={k}
+                  className={cn(
+                    "absolute top-0 overflow-hidden bg-muted",
+                    k === 0 && "rounded-l-lg",
+                    k === SLICES - 1 && "rounded-r-lg",
+                  )}
+                  style={{
+                    left: u((aspectRatio - share) / 2),
+                    width:
+                      k === SLICES - 1 ? u(share) : `calc(${u(share)} + 1px)`,
+                    height: u(1),
+                    transform: turn(
+                      (aspectRatio / 2 - (k + 0.5) * share) * unit,
+                    ),
+                  }}
+                >
+                  {img ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={img.src}
+                      alt=""
+                      draggable={false}
+                      className="absolute top-0 max-w-none object-cover"
+                      style={{
+                        left: u(-k * share),
+                        width: u(aspectRatio),
+                        height: u(1),
+                      }}
+                    />
+                  ) : null}
+                </div>
+              ))}
             </div>
           );
         })}
       </div>
-
-      <ul className="sr-only" aria-label="Informasi program keahlian">
-        {images
-          .filter((img) => img.title)
-          .map((img) => (
-            <li key={img.code ?? img.src}>
-              <h3>{img.code ? `${img.code} — ` : ""}{img.title}</h3>
-              {img.description && <p>{img.description}</p>}
-              {img.career && <p>Peluang karier: {img.career}</p>}
-            </li>
-          ))}
-      </ul>
 
       {arrows && (
         <>
@@ -5634,19 +5502,19 @@ export function TiltedGridHero({
             type="button"
             onClick={() => nudge(-1)}
             aria-label="Geser ke kiri"
-            className="absolute left-3 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-600 shadow-sm transition hover:scale-105 hover:border-emerald-300 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:left-6"
+            className="absolute left-3 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-200 bg-white/90 text-emerald-700 shadow-md backdrop-blur transition hover:scale-110 hover:bg-emerald-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:left-6"
             style={{ top: `${axis}%` }}
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-5 w-5" />
           </button>
           <button
             type="button"
             onClick={() => nudge(1)}
             aria-label="Geser ke kanan"
-            className="absolute right-3 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-600 shadow-sm transition hover:scale-105 hover:border-emerald-300 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:right-6"
+            className="absolute right-3 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-200 bg-white/90 text-emerald-700 shadow-md backdrop-blur transition hover:scale-110 hover:bg-emerald-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:right-6"
             style={{ top: `${axis}%` }}
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-5 w-5" />
           </button>
         </>
       )}
