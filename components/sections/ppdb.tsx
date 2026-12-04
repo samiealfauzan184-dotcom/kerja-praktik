@@ -3,7 +3,7 @@ import { TiltedGridHero } from "@/components/ui/tilted-grid-hero";
 
 // Ubah data di bawah ini sesuai informasi resmi sekolah
 const TAHUN_AJARAN = "2027/2028";
-const LINK_DAFTAR = "https://youtube.com"; // ganti dengan alamat pendaftaran resmi
+const LINK_DAFTAR = "#"; // ganti dengan alamat pendaftaran resmi
 
 const jurusan = [
   {

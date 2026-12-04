@@ -1,7 +1,7 @@
+import Image from "next/image";
 import {
   ArrowUp,
   Clock,
-  GraduationCap,
   Mail,
   MapPin,
   Phone,
@@ -38,8 +38,14 @@ export default function Footer() {
           {/* Identitas */}
           <div className="sm:col-span-2 lg:col-span-1">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500 text-white">
-                <GraduationCap className="h-6 w-6" />
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1 shadow-sm">
+                <Image
+                  src="/logo-smkn-1-sukaraja.jpg"
+                  alt="Lambang SMKN Pertanian 1 Sukaraja"
+                  width={56}
+                  height={56}
+                  className="h-full w-full object-contain"
+                />
               </span>
               <span className="text-lg font-bold leading-tight">
                 {NAMA_SEKOLAH}

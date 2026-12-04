@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import {
   ArrowRight,
   Award,
@@ -13,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OriginButton } from "@/components/ui/origin-button";
 
 // Soal contoh untuk kartu kuis di hero. Ubah sesuai kebutuhan.
 const soal = [
@@ -93,10 +95,28 @@ export default function HeroSection() {
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-28">
         {/* Teks */}
         <div className="text-center lg:text-left">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-xs font-semibold text-emerald-700 shadow-sm">
-            <Sparkles className="h-4 w-4" />
-            Platform Kuis SMKN Pertanian 1 Sukaraja
-          </span>
+          <div className="mx-auto flex w-fit max-w-full items-center gap-3 rounded-2xl border border-emerald-100 bg-white/95 p-2 pr-4 text-left shadow-sm lg:mx-0">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-emerald-100">
+              <Image
+                src="/logo-smkn-1-sukaraja.jpg"
+                alt="Lambang SMKN Pertanian 1 Sukaraja"
+                width={96}
+                height={96}
+                className="h-full w-full object-contain"
+                priority
+              />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs font-bold leading-snug text-emerald-950 sm:text-sm">
+                SMKN Pertanian 1 Sukaraja
+              </span>
+              <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700 sm:text-[11px]">
+                Kabupaten Sukabumi
+                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-amber-500" />
+                <span className="text-amber-700">Istimewa</span>
+              </span>
+            </span>
+          </div>
 
           <h1 className="mt-6 text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
             Uji Pengetahuanmu,{" "}
@@ -112,24 +132,28 @@ export default function HeroSection() {
           </p>
 
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row lg:justify-start justify-center">
-            <Button
-              asChild
-              size="lg"
-              className="group h-12 gap-2 rounded-full bg-emerald-500 px-8 text-base text-white shadow-lg shadow-emerald-200 hover:bg-emerald-600"
+            <OriginButton
+              className="group h-12 rounded-full border-transparent bg-emerald-500 px-8 text-base font-semibold text-white shadow-lg shadow-emerald-200 dark:bg-emerald-500 dark:text-white"
+              fillClassName="bg-emerald-950 dark:bg-emerald-900"
+              onClick={() =>
+                document
+                  .getElementById("kuis")
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
+              }
             >
-              <a href="#kuis">
-                Mulai Kuis
-                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-              </a>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="h-12 rounded-full border-emerald-200 bg-white px-8 text-base text-emerald-700 hover:bg-emerald-50"
+              Mulai Kuis
+              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+            </OriginButton>
+            <OriginButton
+              className="h-12 rounded-full px-8 text-base"
+              onClick={() =>
+                document
+                  .getElementById("fasilitas")
+                  ?.scrollIntoView({ behavior: "smooth" })
+              }
             >
-              <a href="#fasilitas">Lihat Fasilitas</a>
-            </Button>
+              Lihat Fasilitas
+            </OriginButton>
           </div>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3 lg:justify-start">

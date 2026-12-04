@@ -1,14 +1,10 @@
 ﻿"use client";
 
-import { GraduationCap, Menu } from "lucide-react";
+import Image from "next/image";
+import { Menu } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import {
-  NavigationMenu,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  navigationMenuTriggerStyle,
-} from "@/components/ui/navigation-menu";
+import { OriginButton } from "@/components/ui/origin-button";
 import {
   Sheet,
   SheetContent,
@@ -16,7 +12,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
 
 export type NavigationSection = {
   title: string;
@@ -28,47 +23,77 @@ type HeaderProps = {
   navigationData: NavigationSection[];
 };
 
+// Gulir halus ke section tujuan ("#" = kembali ke atas)
+function goTo(href: string) {
+  if (href === "#" || href === "") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  const id = href.replace(/^#/, "");
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  window.history.replaceState(null, "", href);
+}
+
 export default function Header({ navigationData }: HeaderProps) {
+  const router = useRouter();
+
   return (
     <header className="sticky top-0 z-40 w-full border-b border-emerald-100 bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <a href="#" className="flex items-center gap-2 text-lg font-bold tracking-tight">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white">
-            <GraduationCap className="h-5 w-5" />
+        <a
+          href="#"
+          onClick={(e) => {
+            e.preventDefault();
+            goTo("#");
+          }}
+          className="flex min-w-0 items-center gap-2.5 text-sm font-bold tracking-tight sm:text-base"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-100 bg-white shadow-sm">
+            <Image
+              src="/logo-smkn-1-sukaraja.jpg"
+              alt=""
+              width={44}
+              height={44}
+              className="h-full w-full object-contain"
+              priority
+            />
           </span>
-          Kuis<span className="text-emerald-600">SMK</span>
+          <span className="max-w-[155px] leading-tight text-emerald-950 sm:max-w-none">
+            SMKN Pertanian 1 Sukaraja
+            <span className="mt-0.5 block text-[10px] font-medium tracking-wide text-emerald-700 sm:text-xs">
+              KABUPATEN SUKABUMI
+            </span>
+          </span>
         </a>
 
-        <NavigationMenu className="hidden md:flex">
-          <NavigationMenuList>
-            {navigationData.map((item) => (
-              <NavigationMenuItem key={item.title}>
-                <NavigationMenuLink
-                  href={item.href}
-                  active={item.isActive}
-                  className={cn(navigationMenuTriggerStyle(), "bg-transparent")}
-                >
-                  {item.title}
-                </NavigationMenuLink>
-              </NavigationMenuItem>
-            ))}
-          </NavigationMenuList>
-        </NavigationMenu>
+        {/* Menu desktop */}
+        <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
+          {navigationData.map((item) => (
+            <OriginButton
+              key={item.title}
+              aria-current={item.isActive ? "page" : undefined}
+              className="h-10 rounded-full border-transparent bg-transparent px-5 text-sm text-foreground dark:border-transparent dark:bg-transparent dark:text-foreground"
+              onClick={() => goTo(item.href)}
+            >
+              {item.title}
+            </OriginButton>
+          ))}
+        </nav>
 
         <div className="flex items-center gap-2">
-          <Button
-            asChild
-            variant="outline"
-            className="hidden rounded-full border-emerald-200 text-emerald-700 hover:bg-emerald-50 sm:inline-flex"
+          <OriginButton
+            className="hidden h-10 rounded-full px-5 text-sm sm:inline-flex"
+            onClick={() => router.push("/login")}
           >
-            <a href="/login">Login</a>
-          </Button>
-          <Button
-            asChild
-            className="hidden rounded-full bg-emerald-500 text-white hover:bg-emerald-600 sm:inline-flex"
+            Login
+          </OriginButton>
+          <OriginButton
+            className="hidden h-10 rounded-full border-transparent bg-emerald-500 px-5 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white sm:inline-flex"
+            fillClassName="bg-emerald-950 dark:bg-emerald-900"
+            onClick={() => router.push("/daftar")}
           >
-            <a href="/daftar">Buat Akun</a>
-          </Button>
+            Buat Akun
+          </OriginButton>
 
           <Sheet>
             <SheetTrigger asChild>
@@ -81,34 +106,32 @@ export default function Header({ navigationData }: HeaderProps) {
               <SheetHeader>
                 <SheetTitle>Menu</SheetTitle>
               </SheetHeader>
-              <nav className="mt-6 flex flex-col gap-1">
+              <nav className="mt-6 flex flex-col gap-2 px-4">
                 {navigationData.map((item) => (
-                  <a
+                  <OriginButton
                     key={item.title}
-                    href={item.href}
-                    className={cn(
-                      "rounded-md px-3 py-2 text-sm font-medium hover:bg-accent",
-                      item.isActive && "bg-accent/60"
-                    )}
+                    aria-current={item.isActive ? "page" : undefined}
+                    className="h-11 w-full justify-start rounded-full border-transparent bg-transparent px-5 text-sm text-foreground dark:border-transparent dark:bg-transparent dark:text-foreground"
+                    onClick={() => goTo(item.href)}
                   >
                     {item.title}
-                  </a>
+                  </OriginButton>
                 ))}
               </nav>
-              <div className="mt-6 flex flex-col gap-2">
-                <Button
-                  asChild
-                  variant="outline"
-                  className="rounded-full border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+              <div className="mt-6 flex flex-col gap-2 px-4">
+                <OriginButton
+                  className="h-11 w-full rounded-full text-sm"
+                  onClick={() => router.push("/login")}
                 >
-                  <a href="/login">Login</a>
-                </Button>
-                <Button
-                  asChild
-                  className="rounded-full bg-emerald-500 text-white hover:bg-emerald-600"
+                  Login
+                </OriginButton>
+                <OriginButton
+                  className="h-11 w-full rounded-full border-transparent bg-emerald-500 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white"
+                  fillClassName="bg-emerald-950 dark:bg-emerald-900"
+                  onClick={() => router.push("/daftar")}
                 >
-                  <a href="/daftar">Buat Akun</a>
-                </Button>
+                  Buat Akun
+                </OriginButton>
               </div>
             </SheetContent>
           </Sheet>

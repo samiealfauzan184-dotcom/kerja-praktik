@@ -5,43 +5,68 @@ ROOT = Path(__file__).parent
 OUTPUT = ROOT / "semua_codingan.txt"
 
 SKIP_DIRS = {
-    ".git", "node_modules", "vendor", "dist",
-    "build", "__pycache__", ".idea", ".next"
+    ".git", "node_modules", "vendor", "dist", "build",
+    "__pycache__", ".idea", ".next", "coverage"
 }
 
 SKIP_FILES = {
-    ".env", ".env.local", "export_code.py",
-    "semua_codingan.txt", "package-lock.json",
-    "composer.lock"
+    "export_code.py",
+    "semua_codingan.txt",
+    "package-lock.json",
+    "composer.lock",
+    "yarn.lock",
+    "pnpm-lock.yaml"
 }
 
 EXTENSIONS = {
-    ".php", ".html", ".css", ".js", ".jsx",
-    ".ts", ".tsx", ".py", ".java", ".kt",
+    ".php", ".blade.php", ".html", ".css", ".js",
+    ".jsx", ".ts", ".tsx", ".py", ".java", ".kt",
     ".sql", ".json", ".xml", ".yaml", ".yml",
-    ".md", ".txt", ".vue", ".svelte"
+    ".md", ".txt", ".vue", ".svelte",
+    ".ini", ".conf", ".toml"
+}
+
+# Tambahkan nama file database atau konfigurasi lain
+# di sini jika diperlukan.
+EXTRA_FILES = {
+    "database.sql",
+    "db.sql",
+    "schema.sql"
 }
 
 total = 0
+skipped_large = []
+
+def include_file(file):
+    relative = file.relative_to(ROOT)
+
+    if any(part in SKIP_DIRS for part in relative.parts[:-1]):
+        return False
+
+    if file.name in SKIP_FILES:
+        return False
+
+    # Jangan pernah ekspor file rahasia .env
+    if file.name == ".env" or file.name.startswith(".env."):
+        return False
+
+    if file.name in EXTRA_FILES:
+        return True
+
+    return file.suffix.lower() in EXTENSIONS
 
 with OUTPUT.open("w", encoding="utf-8") as output:
+    output.write("PROJECT SOURCE CODE AND DATABASE\n")
+    output.write(f"ROOT: {ROOT.name}\n")
+
     for file in sorted(ROOT.rglob("*")):
-        if not file.is_file():
+        if not file.is_file() or not include_file(file):
             continue
 
-        relative = file.relative_to(ROOT)
-
-        if any(part in SKIP_DIRS for part in relative.parts[:-1]):
-            continue
-
-        if file.name in SKIP_FILES or file.name.startswith(".env"):
-            continue
-
-        if file.suffix.lower() not in EXTENSIONS:
-            continue
-
-        # Lewati file yang terlalu besar
-        if file.stat().st_size > 200_000:
+        if file.stat().st_size > 2_000_000:
+            skipped_large.append(
+                file.relative_to(ROOT).as_posix()
+            )
             continue
 
         try:
@@ -49,13 +74,28 @@ with OUTPUT.open("w", encoding="utf-8") as output:
         except (UnicodeDecodeError, OSError):
             continue
 
-        output.write(f"\n{'=' * 60}\n")
-        output.write(f"FILE: {relative.as_posix()}\n")
-        output.write(f"{'=' * 60}\n\n")
+        relative = file.relative_to(ROOT).as_posix()
+
+        output.write("\n\n" + "=" * 70 + "\n")
+        output.write(f"FILE: {relative}\n")
+        output.write("=" * 70 + "\n\n")
         output.write(content)
         output.write("\n")
 
         total += 1
 
-print(f"Berhasil menggabungkan {total} file.")
-print(f"Hasil tersimpan di: {OUTPUT}")
+    output.write("\n\n" + "=" * 70 + "\n")
+    output.write("EXPORT SUMMARY\n")
+    output.write(f"Files included: {total}\n")
+    output.write(f"Large files skipped: {len(skipped_large)}\n")
+
+    if skipped_large:
+        output.write("\nFiles skipped due to size:\n")
+        for name in skipped_large:
+            output.write(f"- {name}\n")
+
+print(f"Export selesai: {total} file")
+print(f"File hasil: {OUTPUT}")
+
+if skipped_large:
+    print("Beberapa file besar dilewati. Cek ringkasan di TXT.")
