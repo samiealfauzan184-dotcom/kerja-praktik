@@ -117,21 +117,23 @@ export default function HeroSection() {
   };
 
   return (
-    <section className="relative overflow-hidden border-b-4 border-black bg-emerald-950 text-white">
-      {/* Pola garis tegas */}
+    <section className="relative overflow-hidden bg-gradient-to-b from-emerald-50 via-white to-white dark:from-emerald-950/30 dark:via-background dark:to-background">
+      {/* Dekorasi latar */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-100"
+        className="pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
         style={{
           backgroundImage:
-            "linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
+            "radial-gradient(circle, rgb(16 185 129 / 0.25) 1px, transparent 1px)",
+          backgroundSize: "24px 24px",
         }}
       />
+      <div className="hero-blob pointer-events-none absolute -left-24 top-10 hidden h-80 w-80 rounded-full bg-emerald-300/40 blur-3xl sm:block" />
+      <div className="hero-blob-slow pointer-events-none absolute -right-20 bottom-0 hidden h-96 w-96 rounded-full bg-lime-300/40 blur-3xl sm:block" />
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-12 sm:gap-14 sm:px-6 sm:py-16 lg:grid-cols-2 lg:py-24">
+      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-10 sm:gap-14 sm:px-6 sm:py-16 lg:grid-cols-2 lg:py-28">
         {/* Teks */}
         <div className="text-center lg:text-left">
-          <div className="mx-auto flex w-fit max-w-full items-center gap-3 bg-white p-2 pr-4 text-left shadow-[5px_5px_0_0_#bef264] sm:gap-4 lg:mx-0">
+          <div className="mx-auto flex w-fit max-w-full items-center gap-3 rounded-2xl bg-white/95 p-2 pr-4 text-left shadow-sm sm:gap-4 lg:mx-0">
             <Image
               src="/logo-smkn-1-sukaraja.jpg"
               alt="Lambang SMKN Pertanian 1 Sukaraja"
@@ -140,35 +142,35 @@ export default function HeroSection() {
               className="h-16 w-16 shrink-0 object-contain sm:h-20 sm:w-20"
               priority
             />
-            <span className="min-w-0 text-black">
-              <span className="block text-xs font-black uppercase leading-snug sm:text-sm">
+            <span className="min-w-0">
+              <span className="block text-xs font-bold leading-snug text-emerald-950 sm:text-sm">
                 SMKN Pertanian 1 Sukaraja
               </span>
-              <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] sm:text-[11px]">
+              <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700 sm:text-[11px]">
                 Kabupaten Sukabumi
-                <span aria-hidden="true" className="h-1.5 w-1.5 bg-black" />
-                <span className="bg-lime-300 px-1.5">Istimewa</span>
+                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-amber-500" />
+                <span className="text-amber-700">Istimewa</span>
               </span>
             </span>
           </div>
 
-          <h1 className="mt-8 text-4xl font-black uppercase leading-[0.95] tracking-tighter sm:text-6xl lg:text-7xl">
+          <h1 className="mt-6 text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
             Uji Pengetahuanmu,{" "}
-            <span className="mt-2 inline-block -rotate-1 bg-lime-300 px-3 py-1 text-black">
+            <span className="bg-gradient-to-r from-emerald-500 to-lime-500 bg-clip-text text-transparent">
               Tumbuh Lebih Pintar
             </span>
           </h1>
 
-          <p className="mx-auto mt-6 max-w-xl text-base font-medium text-white/85 sm:text-lg lg:mx-0">
+          <p className="mx-auto mt-5 max-w-xl text-base text-muted-foreground sm:mt-6 sm:text-lg lg:mx-0">
             Kerjakan kuis interaktif seputar pertanian dan teknologi komputer.
             Dapatkan skor langsung, pelajari pembahasannya, dan siapkan dirimu
             untuk ujian.
           </p>
 
-          <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row lg:justify-start">
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
             <OriginButton
-              className="group h-14 w-full rounded-none border-2 border-black bg-lime-300 px-8 text-base font-black uppercase tracking-wide text-black shadow-[5px_5px_0_0_#fff] sm:w-auto dark:border-black dark:bg-lime-300 dark:text-black"
-              fillClassName="bg-black"
+              className="group h-12 w-full rounded-full border-transparent bg-emerald-500 px-8 text-base font-semibold text-white shadow-lg shadow-emerald-200 sm:w-auto dark:bg-emerald-500 dark:text-white"
+              fillClassName="bg-emerald-950 dark:bg-emerald-900"
               onClick={() =>
                 document
                   .getElementById("kuis")
@@ -176,11 +178,10 @@ export default function HeroSection() {
               }
             >
               Mulai Kuis
-              <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />
+              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
             </OriginButton>
             <OriginButton
-              className="h-14 w-full rounded-none border-2 border-white bg-transparent px-8 text-base font-black uppercase tracking-wide text-white sm:w-auto dark:border-white dark:bg-transparent dark:text-white"
-              fillClassName="bg-white"
+              className="h-12 w-full rounded-full px-8 text-base sm:w-auto"
               onClick={() =>
                 document
                   .getElementById("fasilitas")
@@ -191,17 +192,17 @@ export default function HeroSection() {
             </OriginButton>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-2 sm:gap-3 lg:justify-start">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:mt-10 sm:gap-3 lg:justify-start">
             {[
-              { icon: Leaf, text: "APHP" },
-              { icon: Terminal, text: "TKJ" },
-              { icon: Zap, text: "TITL" },
-              { icon: Sprout, text: "ATPH" },
-              { icon: Fish, text: "APAT" },
+              { icon: Leaf, text: "Jurusan APHP" },
+              { icon: Terminal, text: "Jurusan TKJ" },
+              { icon: Zap, text: "Jurusan TITL" },
+              { icon: Sprout, text: "Jurusan ATPH" },
+              { icon: Fish, text: "Jurusan APAT" },
             ].map((c) => (
               <span
                 key={c.text}
-                className="inline-flex items-center gap-2 border-2 border-lime-300 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-lime-300 sm:px-4 sm:py-2 sm:text-sm"
+                className="inline-flex items-center gap-2 rounded-full bg-emerald-100/70 px-3 py-1.5 text-xs font-medium text-emerald-800 sm:px-4 sm:py-2 sm:text-sm"
               >
                 <c.icon className="h-4 w-4" />
                 {c.text}
@@ -213,33 +214,38 @@ export default function HeroSection() {
         {/* Kartu kuis interaktif */}
         <div id="kuis" className="relative mx-auto w-full max-w-lg scroll-mt-20 sm:scroll-mt-24">
           {/* Chip melayang */}
-          <div className="hero-float absolute -left-1 -top-6 z-10 flex items-center gap-2 border-2 border-black bg-lime-300 px-3 py-1.5 text-xs font-black uppercase text-black shadow-[3px_3px_0_0_#000] sm:-left-6 sm:px-4 sm:py-2 sm:text-sm">
-            <Award className="h-5 w-5" />
+          <div className="hero-float absolute -left-1 -top-5 z-10 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold shadow-lg sm:-left-8 sm:px-4 sm:py-2 sm:text-sm">
+            <Award className="h-5 w-5 text-amber-500" />
             Skor: {score}/{soal.length}
           </div>
-          <div className="hero-float-delay absolute -bottom-6 -right-1 z-10 flex items-center gap-2 border-2 border-black bg-white px-3 py-1.5 text-xs font-black uppercase text-black shadow-[3px_3px_0_0_#000] sm:-right-6 sm:px-4 sm:py-2 sm:text-sm">
-            <Sparkles className="h-5 w-5" />
+          <div className="hero-float-delay absolute -bottom-5 -right-1 z-10 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold shadow-lg sm:-right-6 sm:px-4 sm:py-2 sm:text-sm">
+            <Sparkles className="h-5 w-5 text-emerald-500" />
             Coba jawab!
           </div>
 
-          <div className="relative border-4 border-black bg-white p-5 text-black shadow-[10px_10px_0_0_#bef264] sm:p-8">
+          <div className="relative rounded-[2rem] border border-emerald-100 bg-white/90 p-5 shadow-2xl shadow-emerald-200/60 sm:p-8 sm:backdrop-blur dark:bg-card">
             {!finished ? (
               <>
-                <div className="flex items-center justify-between text-xs font-black uppercase">
-                  <span className="bg-black px-3 py-1 text-lime-300">{current.jurusan}</span>
-                  <span>
-                    Soal {index + 1} / {soal.length}
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span className="rounded-full bg-emerald-500 px-3 py-1 text-white">
+                    {current.jurusan}
+                  </span>
+                  <span className="text-muted-foreground">
+                    Soal {index + 1} dari {soal.length}
                   </span>
                 </div>
 
-                <div className="mt-4 h-3 overflow-hidden border-2 border-black bg-white">
+                <div className="mt-4 h-2 overflow-hidden rounded-full bg-emerald-100">
                   <div
-                    className="h-full bg-emerald-500 transition-all duration-500"
+                    className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-400 transition-all duration-500"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
 
-                <h2 key={index} className="hero-pop mt-6 text-base font-extrabold leading-snug sm:text-lg">
+                <h2
+                  key={index}
+                  className="hero-pop mt-6 text-base font-semibold leading-snug sm:text-lg"
+                >
                   {current.q}
                 </h2>
 
@@ -248,12 +254,12 @@ export default function HeroSection() {
                     const isCorrect = i === current.answer;
                     const isSelected = i === selected;
                     let style =
-                      "border-black bg-white hover:bg-lime-300 hover:shadow-[4px_4px_0_0_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-none";
+                      "border-emerald-100 bg-white hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50 hover:shadow-md active:scale-[0.98] dark:bg-background";
                     if (answered && isCorrect)
-                      style = "border-black bg-lime-300 shadow-[4px_4px_0_0_#000]";
+                      style = "border-emerald-500 bg-emerald-50 text-emerald-800";
                     else if (answered && isSelected)
-                      style = "hero-shake border-black bg-red-500 text-white shadow-[4px_4px_0_0_#000]";
-                    else if (answered) style = "border-black/30 text-black/40";
+                      style = "hero-shake border-red-400 bg-red-50 text-red-700";
+                    else if (answered) style = "border-emerald-100 opacity-50";
 
                     return (
                       <button
@@ -261,14 +267,18 @@ export default function HeroSection() {
                         type="button"
                         disabled={answered}
                         onClick={() => pilih(i)}
-                        className={`flex w-full touch-manipulation items-center gap-3 border-2 px-3 py-3 text-left text-sm font-bold transition duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500 sm:px-4 ${style}`}
+                        className={`flex w-full touch-manipulation items-center gap-3 rounded-2xl border-2 px-3 py-3 text-left text-sm font-medium transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:px-4 ${style}`}
                       >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-black text-xs font-black text-white">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-xs font-bold text-emerald-700">
                           {huruf[i]}
                         </span>
                         <span className="flex-1">{opt}</span>
-                        {answered && isCorrect && <CheckCircle2 className="h-6 w-6" />}
-                        {answered && isSelected && !isCorrect && <XCircle className="h-6 w-6" />}
+                        {answered && isCorrect && (
+                          <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                        )}
+                        {answered && isSelected && !isCorrect && (
+                          <XCircle className="h-5 w-5 text-red-500" />
+                        )}
                       </button>
                     );
                   })}
@@ -277,11 +287,11 @@ export default function HeroSection() {
                 <div className="mt-5 flex min-h-11 items-center justify-between gap-3">
                   <p
                     aria-live="polite"
-                    className={`text-sm font-extrabold ${
+                    className={`text-sm font-medium ${
                       !answered
-                        ? "text-black/60"
+                        ? "text-muted-foreground"
                         : selected === current.answer
-                          ? "text-emerald-700"
+                          ? "text-emerald-600"
                           : "text-red-600"
                     }`}
                   >
@@ -294,7 +304,7 @@ export default function HeroSection() {
                   {answered && (
                     <Button
                       onClick={lanjut}
-                      className="hero-pop shrink-0 touch-manipulation gap-2 rounded-none border-2 border-black bg-black px-5 font-black uppercase text-lime-300 shadow-[3px_3px_0_0_#bef264] hover:bg-emerald-600 hover:text-white active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+                      className="hero-pop shrink-0 touch-manipulation gap-2 rounded-full bg-emerald-500 text-white hover:bg-emerald-600 active:scale-95"
                     >
                       {index === soal.length - 1 ? "Lihat Hasil" : "Lanjut"}
                       <ArrowRight className="h-4 w-4" />
@@ -304,13 +314,13 @@ export default function HeroSection() {
               </>
             ) : (
               <div className="hero-pop flex flex-col items-center py-6 text-center">
-                <div className="flex h-20 w-20 items-center justify-center border-4 border-black bg-lime-300 shadow-[5px_5px_0_0_#000]">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-lime-400 text-white shadow-lg">
                   <Award className="h-10 w-10" />
                 </div>
-                <h2 className="mt-6 text-3xl font-black uppercase tracking-tight">
+                <h2 className="mt-5 text-2xl font-bold">
                   Skor kamu {score}/{soal.length}
                 </h2>
-                <p className="mt-2 max-w-xs text-sm font-medium text-black/75">
+                <p className="mt-2 max-w-xs text-sm text-muted-foreground">
                   {score === soal.length
                     ? "Sempurna! Pengetahuanmu sudah siap untuk tantangan berikutnya."
                     : score >= soal.length / 2
@@ -319,7 +329,7 @@ export default function HeroSection() {
                 </p>
                 <Button
                   onClick={ulang}
-                  className="mt-6 touch-manipulation gap-2 rounded-none border-2 border-black bg-black px-6 font-black uppercase text-lime-300 shadow-[4px_4px_0_0_#bef264] hover:bg-emerald-600 hover:text-white active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+                  className="mt-6 touch-manipulation gap-2 rounded-full bg-emerald-500 px-6 text-white hover:bg-emerald-600 active:scale-95"
                 >
                   <RotateCcw className="h-4 w-4" />
                   Main Lagi
@@ -331,15 +341,18 @@ export default function HeroSection() {
       </div>
 
       <style>{`
-        @keyframes hero-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-        @keyframes hero-pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @keyframes hero-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes hero-blob { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,20px) scale(1.1); } }
+        @keyframes hero-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
         @keyframes hero-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
         .hero-float { animation: hero-float 4s ease-in-out infinite; }
         .hero-float-delay { animation: hero-float 4s ease-in-out 1.2s infinite; }
-        .hero-pop { animation: hero-pop .3s ease-out both; }
+        .hero-blob { animation: hero-blob 10s ease-in-out infinite; }
+        .hero-blob-slow { animation: hero-blob 14s ease-in-out infinite reverse; }
+        .hero-pop { animation: hero-pop .35s ease-out both; }
         .hero-shake { animation: hero-shake .35s ease-in-out; }
         @media (prefers-reduced-motion: reduce) {
-          .hero-float, .hero-float-delay, .hero-pop, .hero-shake { animation: none; }
+          .hero-float, .hero-float-delay, .hero-blob, .hero-blob-slow, .hero-pop, .hero-shake { animation: none; }
         }
       `}</style>
     </section>

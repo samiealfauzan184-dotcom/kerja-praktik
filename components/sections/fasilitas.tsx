@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Monitor, Pause, Play } from "lucide-react";
@@ -72,37 +72,37 @@ export default function Fasilitas() {
 
   if (total === 0) return null;
 
-  const kontrol =
-    "flex h-12 w-12 touch-manipulation items-center justify-center border-2 border-black shadow-[3px_3px_0_0_#000] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black active:translate-x-[2px] active:translate-y-[2px] active:shadow-none";
-
   return (
     <section
       id="fasilitas"
-      className="relative scroll-mt-20 overflow-hidden border-b-4 border-black bg-lime-300 py-20 text-black sm:scroll-mt-24 lg:py-28"
+      className="relative scroll-mt-16 overflow-hidden bg-emerald-50/60 py-20 lg:py-28 dark:bg-emerald-950/10"
     >
+      <div className="pointer-events-none absolute right-0 top-0 h-80 w-80 translate-x-1/3 -translate-y-1/3 rounded-full bg-emerald-200/50 blur-3xl" />
+      <div className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-lime-200/40 blur-3xl" />
+
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col items-center gap-6 text-center md:flex-row md:items-end md:justify-between md:text-left">
           <div className="max-w-2xl">
-            <span className="inline-block bg-black px-4 py-1.5 text-xs font-black uppercase tracking-widest text-lime-300">
+            <span className="inline-block rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-xs font-semibold text-emerald-700">
               Fasilitas Sekolah
             </span>
-            <h2 className="mt-4 text-4xl font-black uppercase leading-[0.95] tracking-tighter sm:text-6xl">
+            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
               Lingkungan Belajar yang{" "}
-              <span className="inline-block -rotate-1 bg-black px-2 text-lime-300">Mendukung</span>
+              <span className="text-emerald-600">Mendukung</span>
             </h2>
-            <p className="mt-5 font-medium text-black/80">
+            <p className="mt-4 text-muted-foreground">
               Sarana dan prasarana yang kami siapkan agar setiap siswa dapat
               belajar, berpraktik, dan berkembang dengan optimal.
             </p>
           </div>
 
           {/* Kontrol */}
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setPlaying((p) => !p)}
               aria-label={playing ? "Jeda otomatis geser" : "Putar otomatis geser"}
-              className={`${kontrol} bg-white hover:bg-emerald-400`}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </button>
@@ -110,7 +110,7 @@ export default function Fasilitas() {
               type="button"
               onClick={prev}
               aria-label="Fasilitas sebelumnya"
-              className={`${kontrol} bg-white hover:bg-emerald-400`}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 transition hover:bg-emerald-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -118,7 +118,7 @@ export default function Fasilitas() {
               type="button"
               onClick={next}
               aria-label="Fasilitas berikutnya"
-              className={`${kontrol} bg-black text-lime-300 hover:bg-emerald-900`}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500 text-white shadow-md shadow-emerald-200 transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -144,7 +144,7 @@ export default function Fasilitas() {
             ref={trackRef}
             onScroll={handleScroll}
             tabIndex={0}
-            className="relative flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth px-1 pb-10 pt-2 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="relative flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-8 pt-2 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {daftar.map((f, i) => {
               const isActive = i === active;
@@ -154,36 +154,36 @@ export default function Fasilitas() {
                   key={f.id}
                   aria-roledescription="slide"
                   aria-label={`${i + 1} dari ${total}`}
-                  className={`group w-[85%] shrink-0 snap-start overflow-hidden border-4 border-black bg-white transition duration-300 sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] ${
+                  className={`group w-[85%] shrink-0 snap-start overflow-hidden rounded-3xl border bg-white shadow-sm transition duration-500 sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] dark:bg-card ${
                     isActive
-                      ? "shadow-[8px_8px_0_0_#000]"
-                      : "shadow-[4px_4px_0_0_#000] opacity-90"
-                  } hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[10px_10px_0_0_#000]`}
+                      ? "border-emerald-300 shadow-xl shadow-emerald-100"
+                      : "border-emerald-100 opacity-90"
+                  } hover:-translate-y-2 hover:shadow-xl hover:shadow-emerald-100`}
                 >
-                  <div className="relative h-56 overflow-hidden border-b-4 border-black bg-emerald-500">
+                  <div className="relative h-56 overflow-hidden bg-gradient-to-br from-emerald-200 via-emerald-300 to-green-400">
                     {f.gambar ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={f.gambar}
                         alt={f.judul}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
                       />
                     ) : (
-                      <Icon className="absolute -bottom-6 -right-6 h-44 w-44 text-black/25 transition duration-500 group-hover:rotate-6" />
+                      <Icon className="absolute -bottom-6 -right-6 h-44 w-44 text-white/30 transition duration-500 group-hover:rotate-6 group-hover:scale-110" />
                     )}
 
-                    <div className="absolute left-4 top-4 flex h-12 w-12 items-center justify-center border-2 border-black bg-lime-300">
+                    <div className="absolute left-4 top-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-md">
                       <Icon className="h-6 w-6" />
                     </div>
 
-                    <span className="absolute bottom-4 left-4 bg-black px-3 py-1 text-xs font-black text-lime-300">
+                    <span className="absolute bottom-4 left-4 rounded-full bg-black/25 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
                       {String(i + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
                     </span>
                   </div>
 
                   <div className="p-6">
-                    <h3 className="text-xl font-black uppercase leading-tight">{f.judul}</h3>
-                    <p className="mt-2 text-sm font-medium text-black/75">{f.deskripsi}</p>
+                    <h3 className="text-lg font-semibold">{f.judul}</h3>
+                    <p className="mt-2 text-sm text-muted-foreground">{f.deskripsi}</p>
                   </div>
                 </article>
               );
@@ -201,17 +201,20 @@ export default function Fasilitas() {
                   aria-selected={i === active}
                   aria-label={`Ke ${f.judul}`}
                   onClick={() => scrollToIndex(i)}
-                  className={`h-3 border-2 border-black transition-all duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black ${
-                    i === active ? "w-10 bg-black" : "w-3 bg-white hover:bg-emerald-400"
+                  className={`h-2.5 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                    i === active
+                      ? "w-8 bg-emerald-500"
+                      : "w-2.5 bg-emerald-200 hover:bg-emerald-300"
                   }`}
                 />
               ))}
             </div>
 
-            <div className="h-2 w-40 overflow-hidden border-2 border-black bg-white">
+            {/* Progress autoplay */}
+            <div className="h-1 w-40 overflow-hidden rounded-full bg-emerald-100">
               <div
                 key={`${active}-${autoplayOn}`}
-                className="h-full bg-black"
+                className="h-full rounded-full bg-emerald-500"
                 style={
                   autoplayOn
                     ? { animation: `fasilitas-progress ${AUTOPLAY_MS}ms linear forwards` }

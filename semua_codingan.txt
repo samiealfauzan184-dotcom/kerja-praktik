@@ -1,5 +1,5 @@
 PROJECT SOURCE CODE AND DATABASE
-ROOT: kerja-praktik
+ROOT: my-app
 
 
 ======================================================================
@@ -16,6 +16,118 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+
+
+======================================================================
+FILE: app/admin/page.tsx
+======================================================================
+
+import type { Metadata } from "next";
+import AdminDashboard from "@/components/ui/admin-dashboard";
+
+export const metadata: Metadata = {
+  title: "Dashboard Admin | KuisSMK",
+};
+
+export default function AdminPage() {
+  return <AdminDashboard />;
+}
+
+
+======================================================================
+FILE: app/api/guru/undang/route.ts
+======================================================================
+
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+
+type Item = { email: string; nama: string; nip?: string };
+
+export async function POST(request: Request) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) {
+    return NextResponse.json(
+      { error: "SUPABASE_SERVICE_ROLE_KEY belum diisi di .env.local" },
+      { status: 500 }
+    );
+  }
+
+  const admin = createClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  // 1. Pastikan pemanggil adalah ADMIN yang sedang login
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) return NextResponse.json({ error: "Belum masuk." }, { status: 401 });
+
+  const { data: pengguna } = await admin.auth.getUser(token);
+  if (!pengguna.user) {
+    return NextResponse.json({ error: "Sesi tidak valid." }, { status: 401 });
+  }
+  const { data: profil } = await admin
+    .from("profiles")
+    .select("is_admin")
+    .eq("id", pengguna.user.id)
+    .single();
+  if (!profil?.is_admin) {
+    return NextResponse.json({ error: "Khusus admin." }, { status: 403 });
+  }
+
+  // 2. Baca daftar yang akan diundang
+  const body = (await request.json().catch(() => null)) as { daftar?: Item[] } | null;
+  const daftar = (body?.daftar ?? []).slice(0, 100);
+  if (daftar.length === 0) {
+    return NextResponse.json({ error: "Daftar kosong." }, { status: 400 });
+  }
+
+  const origin = new URL(request.url).origin;
+  const hasil: { email: string; ok: boolean; pesan?: string }[] = [];
+
+  // 3. Undang satu per satu, lalu jadikan guru
+  for (const item of daftar) {
+    const email = item.email.trim().toLowerCase();
+    const nama = item.nama.trim() || "Tanpa nama";
+    const nip = item.nip?.trim() || null;
+
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+      redirectTo: `${origin}/atur-sandi`,
+      data: { nama },
+    });
+    if (error || !data.user) {
+      hasil.push({ email, ok: false, pesan: error?.message ?? "Gagal mengundang." });
+      continue;
+    }
+
+    const { error: e2 } = await admin
+      .from("profiles")
+      .update({ peran: "guru", nama, identitas: nip })
+      .eq("id", data.user.id);
+    hasil.push(
+      e2
+        ? { email, ok: false, pesan: `Terundang, tapi gagal jadi guru: ${e2.message}` }
+        : { email, ok: true }
+    );
+  }
+
+  return NextResponse.json({ hasil });
+}
+
+
+======================================================================
+FILE: app/atur-sandi/page.tsx
+======================================================================
+
+import type { Metadata } from "next";
+import AturSandi from "@/components/ui/atur-sandi";
+
+export const metadata: Metadata = {
+  title: "Atur Kata Sandi | KuisSMK",
+};
+
+export default function AturSandiPage() {
+  return <AturSandi />;
+}
 
 
 ======================================================================
@@ -135,6 +247,12 @@ FILE: app/globals.css
 
 
 
+/* Gaya tegas */
+::selection {
+  background: #bef264;
+  color: #000;
+}
+
 
 
 ======================================================================
@@ -175,10 +293,11 @@ export default function GuruPage() {
 FILE: app/layout.tsx
 ======================================================================
 
-﻿import type { Metadata } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import CursorTrail from "@/components/ui/cursor-trail";
+import InviteRedirect from "@/components/ui/invite-redirect";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -196,6 +315,11 @@ export const metadata: Metadata = {
     "Website resmi SMKN Pertanian 1 Sukaraja, Kabupaten Sukabumi — sekolah unggul, istimewa, dan siap mencetak generasi masa depan.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -204,6 +328,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <CursorTrail />
+        <InviteRedirect />
         {children}
       </body>
     </html>
@@ -265,6 +390,49 @@ export default function Page() {
       <Footer />
     </>
   );
+}
+
+
+======================================================================
+FILE: app/siswa/kuis/[id]/page.tsx
+======================================================================
+
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import KuisRunner from "@/components/ui/kuis-runner";
+
+export const metadata: Metadata = {
+  title: "Kerjakan Kuis | KuisSMK",
+};
+
+export default function KerjakanKuisPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+          Memuat...
+        </div>
+      }
+    >
+      <KuisRunner />
+    </Suspense>
+  );
+}
+
+
+======================================================================
+FILE: app/siswa/page.tsx
+======================================================================
+
+import type { Metadata } from "next";
+import SiswaDashboard from "@/components/ui/siswa-dashboard";
+
+export const metadata: Metadata = {
+  title: "Dashboard Siswa | KuisSMK",
+};
+
+export default function SiswaPage() {
+  return <SiswaDashboard />;
 }
 
 
@@ -770,70 +938,20 @@ FILE: components/sections/fasilitas.tsx
 ﻿"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  Landmark,
-  Monitor,
-  Pause,
-  Play,
-  Sprout,
-  Trophy,
-  Wifi,
-} from "lucide-react";
-
-// Sesuaikan daftar ini dengan fasilitas yang benar-benar ada.
-// Isi `image` dengan path foto, misalnya "/fasilitas/lab-tkj.jpg"
-const fasilitas = [
-  {
-    icon: Monitor,
-    title: "Laboratorium Komputer",
-    desc: "Ruang praktik jurusan TKJ dengan perangkat komputer untuk pembelajaran berbasis proyek.",
-    image: "",
-  },
-  {
-    icon: Wifi,
-    title: "Jaringan & Internet",
-    desc: "Akses internet untuk menunjang pembelajaran dan praktik jaringan.",
-    image: "",
-  },
-  {
-    icon: Sprout,
-    title: "Lahan Praktik Pertanian",
-    desc: "Area praktik langsung bagi siswa untuk belajar budidaya dan agribisnis.",
-    image: "",
-  },
-  {
-    icon: BookOpen,
-    title: "Perpustakaan",
-    desc: "Ruang baca yang nyaman dengan koleksi buku pelajaran dan referensi.",
-    image: "",
-  },
-  {
-    icon: Landmark,
-    title: "Sarana Ibadah",
-    desc: "Tempat ibadah untuk mendukung pembinaan karakter dan akhlak siswa.",
-    image: "",
-  },
-  {
-    icon: Trophy,
-    title: "Sarana Olahraga",
-    desc: "Lapangan dan fasilitas olahraga untuk kegiatan jasmani dan ekstrakurikuler.",
-    image: "",
-  },
-];
+import { ChevronLeft, ChevronRight, Monitor, Pause, Play } from "lucide-react";
+import { IKON, useKonten } from "@/lib/konten";
 
 const AUTOPLAY_MS = 4500;
 
 export default function Fasilitas() {
+  const { fasilitas: daftar } = useKonten();
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  const total = fasilitas.length;
+  const total = daftar.length;
 
   const scrollToIndex = useCallback((index: number) => {
     const track = trackRef.current;
@@ -845,8 +963,7 @@ export default function Fasilitas() {
   const next = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
-    const atEnd =
-      track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+    const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
     scrollToIndex(atEnd ? 0 : Math.min(active + 1, total - 1));
   }, [active, scrollToIndex, total]);
 
@@ -854,7 +971,6 @@ export default function Fasilitas() {
     scrollToIndex(active === 0 ? total - 1 : active - 1);
   }, [active, scrollToIndex, total]);
 
-  // Sinkronkan indikator dengan posisi scroll (swipe / drag / tombol)
   const handleScroll = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
@@ -875,7 +991,6 @@ export default function Fasilitas() {
     setActive(nearest);
   }, [total]);
 
-  // Hormati preferensi "reduce motion"
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(mq.matches);
@@ -884,46 +999,47 @@ export default function Fasilitas() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // Autoplay (berhenti saat di-hover / dijeda / reduce motion)
   useEffect(() => {
-    if (!playing || hovered || reducedMotion) return;
+    if (!playing || hovered || reducedMotion || total === 0) return;
     const id = setTimeout(next, AUTOPLAY_MS);
     return () => clearTimeout(id);
-  }, [playing, hovered, reducedMotion, active, next]);
+  }, [playing, hovered, reducedMotion, active, next, total]);
 
   const autoplayOn = playing && !hovered && !reducedMotion;
+
+  if (total === 0) return null;
+
+  const kontrol =
+    "flex h-12 w-12 touch-manipulation items-center justify-center border-2 border-black shadow-[3px_3px_0_0_#000] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black active:translate-x-[2px] active:translate-y-[2px] active:shadow-none";
 
   return (
     <section
       id="fasilitas"
-      className="relative scroll-mt-16 overflow-hidden bg-emerald-50/60 py-20 lg:py-28 dark:bg-emerald-950/10"
+      className="relative scroll-mt-20 overflow-hidden border-b-4 border-black bg-lime-300 py-20 text-black sm:scroll-mt-24 lg:py-28"
     >
-      <div className="pointer-events-none absolute right-0 top-0 h-80 w-80 translate-x-1/3 -translate-y-1/3 rounded-full bg-emerald-200/50 blur-3xl" />
-      <div className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-lime-200/40 blur-3xl" />
-
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col items-center gap-6 text-center md:flex-row md:items-end md:justify-between md:text-left">
           <div className="max-w-2xl">
-            <span className="inline-block rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-xs font-semibold text-emerald-700">
+            <span className="inline-block bg-black px-4 py-1.5 text-xs font-black uppercase tracking-widest text-lime-300">
               Fasilitas Sekolah
             </span>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+            <h2 className="mt-4 text-4xl font-black uppercase leading-[0.95] tracking-tighter sm:text-6xl">
               Lingkungan Belajar yang{" "}
-              <span className="text-emerald-600">Mendukung</span>
+              <span className="inline-block -rotate-1 bg-black px-2 text-lime-300">Mendukung</span>
             </h2>
-            <p className="mt-4 text-muted-foreground">
+            <p className="mt-5 font-medium text-black/80">
               Sarana dan prasarana yang kami siapkan agar setiap siswa dapat
               belajar, berpraktik, dan berkembang dengan optimal.
             </p>
           </div>
 
           {/* Kontrol */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setPlaying((p) => !p)}
               aria-label={playing ? "Jeda otomatis geser" : "Putar otomatis geser"}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className={`${kontrol} bg-white hover:bg-emerald-400`}
             >
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </button>
@@ -931,7 +1047,7 @@ export default function Fasilitas() {
               type="button"
               onClick={prev}
               aria-label="Fasilitas sebelumnya"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 transition hover:bg-emerald-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className={`${kontrol} bg-white hover:bg-emerald-400`}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -939,7 +1055,7 @@ export default function Fasilitas() {
               type="button"
               onClick={next}
               aria-label="Fasilitas berikutnya"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500 text-white shadow-md shadow-emerald-200 transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+              className={`${kontrol} bg-black text-lime-300 hover:bg-emerald-900`}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -965,45 +1081,46 @@ export default function Fasilitas() {
             ref={trackRef}
             onScroll={handleScroll}
             tabIndex={0}
-            className="relative flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-8 pt-2 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="relative flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth px-1 pb-10 pt-2 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {fasilitas.map((f, i) => {
+            {daftar.map((f, i) => {
               const isActive = i === active;
+              const Icon = IKON[f.ikon] ?? Monitor;
               return (
                 <article
-                  key={f.title}
+                  key={f.id}
                   aria-roledescription="slide"
                   aria-label={`${i + 1} dari ${total}`}
-                  className={`group w-[85%] shrink-0 snap-start overflow-hidden rounded-3xl border bg-white shadow-sm transition duration-500 sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] dark:bg-card ${
+                  className={`group w-[85%] shrink-0 snap-start overflow-hidden border-4 border-black bg-white transition duration-300 sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] ${
                     isActive
-                      ? "border-emerald-300 shadow-xl shadow-emerald-100"
-                      : "border-emerald-100 opacity-90"
-                  } hover:-translate-y-2 hover:shadow-xl hover:shadow-emerald-100`}
+                      ? "shadow-[8px_8px_0_0_#000]"
+                      : "shadow-[4px_4px_0_0_#000] opacity-90"
+                  } hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[10px_10px_0_0_#000]`}
                 >
-                  <div className="relative h-56 overflow-hidden bg-gradient-to-br from-emerald-200 via-emerald-300 to-green-400">
-                    {f.image ? (
+                  <div className="relative h-56 overflow-hidden border-b-4 border-black bg-emerald-500">
+                    {f.gambar ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={f.image}
-                        alt={f.title}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                        src={f.gambar}
+                        alt={f.judul}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <f.icon className="absolute -bottom-6 -right-6 h-44 w-44 text-white/30 transition duration-500 group-hover:rotate-6 group-hover:scale-110" />
+                      <Icon className="absolute -bottom-6 -right-6 h-44 w-44 text-black/25 transition duration-500 group-hover:rotate-6" />
                     )}
 
-                    <div className="absolute left-4 top-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-md">
-                      <f.icon className="h-6 w-6" />
+                    <div className="absolute left-4 top-4 flex h-12 w-12 items-center justify-center border-2 border-black bg-lime-300">
+                      <Icon className="h-6 w-6" />
                     </div>
 
-                    <span className="absolute bottom-4 left-4 rounded-full bg-black/25 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
+                    <span className="absolute bottom-4 left-4 bg-black px-3 py-1 text-xs font-black text-lime-300">
                       {String(i + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
                     </span>
                   </div>
 
                   <div className="p-6">
-                    <h3 className="text-lg font-semibold">{f.title}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">{f.desc}</p>
+                    <h3 className="text-xl font-black uppercase leading-tight">{f.judul}</h3>
+                    <p className="mt-2 text-sm font-medium text-black/75">{f.deskripsi}</p>
                   </div>
                 </article>
               );
@@ -1013,28 +1130,25 @@ export default function Fasilitas() {
           {/* Indikator */}
           <div className="mt-2 flex flex-col items-center gap-4">
             <div className="flex items-center gap-2" role="tablist" aria-label="Pilih slide">
-              {fasilitas.map((f, i) => (
+              {daftar.map((f, i) => (
                 <button
-                  key={f.title}
+                  key={f.id}
                   type="button"
                   role="tab"
                   aria-selected={i === active}
-                  aria-label={`Ke ${f.title}`}
+                  aria-label={`Ke ${f.judul}`}
                   onClick={() => scrollToIndex(i)}
-                  className={`h-2.5 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                    i === active
-                      ? "w-8 bg-emerald-500"
-                      : "w-2.5 bg-emerald-200 hover:bg-emerald-300"
+                  className={`h-3 border-2 border-black transition-all duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black ${
+                    i === active ? "w-10 bg-black" : "w-3 bg-white hover:bg-emerald-400"
                   }`}
                 />
               ))}
             </div>
 
-            {/* Progress autoplay */}
-            <div className="h-1 w-40 overflow-hidden rounded-full bg-emerald-100">
+            <div className="h-2 w-40 overflow-hidden border-2 border-black bg-white">
               <div
                 key={`${active}-${autoplayOn}`}
-                className="h-full rounded-full bg-emerald-500"
+                className="h-full bg-black"
                 style={
                   autoplayOn
                     ? { animation: `fasilitas-progress ${AUTOPLAY_MS}ms linear forwards` }
@@ -1057,26 +1171,19 @@ export default function Fasilitas() {
 }
 
 
+
 ======================================================================
 FILE: components/sections/footer.tsx
 ======================================================================
 
-import Image from "next/image";
-import {
-  ArrowUp,
-  Clock,
-  Mail,
-  MapPin,
-  Phone,
-} from "lucide-react";
+﻿"use client";
 
-// Ubah data di bawah ini sesuai informasi resmi sekolah
+import Image from "next/image";
+import { ArrowUp, Clock, Mail, MapPin, Phone } from "lucide-react";
+import { useKonten } from "@/lib/konten";
+
 const NAMA_SEKOLAH = "SMKN Pertanian 1 Sukaraja";
 const TAHUN = 2026; // ubah manual setiap pergantian tahun
-const ALAMAT = "[isi alamat lengkap sekolah]";
-const TELEPON = "[isi nomor telepon]";
-const EMAIL = "[isi email sekolah]";
-const JAM_LAYANAN = "Senin – Jumat, 07.00 – 15.00 WIB";
 
 const menu = [
   { title: "Beranda", href: "#" },
@@ -1085,23 +1192,19 @@ const menu = [
   { title: "PPDB", href: "#ppdb" },
 ];
 
-const jurusan = [
-  "Agribisnis Pengolahan Hasil Pertanian (APHP)",
-  "Teknik Komputer dan Jaringan (TKJ)",
-];
+const judulKolom = "text-sm font-black uppercase tracking-widest text-lime-300";
 
 export default function Footer() {
-  return (
-    <footer className="relative overflow-hidden bg-emerald-950 text-emerald-50">
-      <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl" />
-      <div className="pointer-events-none absolute -left-24 bottom-0 h-64 w-64 rounded-full bg-lime-400/10 blur-3xl" />
+  const { jurusan, situs } = useKonten();
 
+  return (
+    <footer className="relative overflow-hidden border-t-8 border-lime-300 bg-black text-white">
       <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Identitas */}
           <div className="sm:col-span-2 lg:col-span-1">
             <div className="flex items-center gap-3">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1 shadow-sm">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden bg-white p-1">
                 <Image
                   src="/logo-smkn-1-sukaraja.jpg"
                   alt="Lambang SMKN Pertanian 1 Sukaraja"
@@ -1110,11 +1213,9 @@ export default function Footer() {
                   className="h-full w-full object-contain"
                 />
               </span>
-              <span className="text-lg font-bold leading-tight">
-                {NAMA_SEKOLAH}
-              </span>
+              <span className="text-lg font-black uppercase leading-tight">{NAMA_SEKOLAH}</span>
             </div>
-            <p className="mt-4 text-sm text-emerald-100/70">
+            <p className="mt-4 text-sm font-medium text-white/75">
               Mencetak lulusan yang cageur, bageur, bener, pinter, dan singer,
               siap bekerja, berwirausaha, dan melanjutkan pendidikan.
             </p>
@@ -1122,15 +1223,13 @@ export default function Footer() {
 
           {/* Navigasi */}
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-emerald-400">
-              Menu
-            </h3>
-            <ul className="mt-4 space-y-3 text-sm">
+            <h3 className={judulKolom}>Menu</h3>
+            <ul className="mt-4 space-y-3 text-sm font-bold uppercase">
               {menu.map((m) => (
                 <li key={m.title}>
                   <a
                     href={m.href}
-                    className="text-emerald-100/80 transition hover:translate-x-1 hover:text-white inline-block"
+                    className="inline-block text-white transition hover:translate-x-1 hover:text-lime-300"
                   >
                     {m.title}
                   </a>
@@ -1141,50 +1240,47 @@ export default function Footer() {
 
           {/* Jurusan */}
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-emerald-400">
-              Jurusan
-            </h3>
-            <ul className="mt-4 space-y-3 text-sm text-emerald-100/80">
+            <h3 className={judulKolom}>Jurusan</h3>
+            <ul className="mt-4 space-y-3 text-sm font-medium text-white/85">
               {jurusan.map((j) => (
-                <li key={j}>{j}</li>
+                <li key={j.id}>
+                  {j.nama} <span className="font-black text-lime-300">({j.kode})</span>
+                </li>
               ))}
             </ul>
           </div>
 
           {/* Kontak */}
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-widest text-emerald-400">
-              Kontak
-            </h3>
-            <ul className="mt-4 space-y-3 text-sm text-emerald-100/80">
+            <h3 className={judulKolom}>Kontak</h3>
+            <ul className="mt-4 space-y-3 text-sm font-medium text-white/85">
               <li className="flex gap-3">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                {ALAMAT}
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-lime-300" />
+                {situs.alamat}
               </li>
               <li className="flex gap-3">
-                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                {TELEPON}
+                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-lime-300" />
+                {situs.telepon}
               </li>
               <li className="flex gap-3">
-                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                {EMAIL}
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-lime-300" />
+                {situs.email}
               </li>
               <li className="flex gap-3">
-                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                {JAM_LAYANAN}
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-lime-300" />
+                {situs.jam_layanan}
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-emerald-800 pt-6 text-sm text-emerald-100/60 sm:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t-2 border-white/20 pt-6 text-sm font-medium text-white/60 sm:flex-row">
           <p>
-            &copy; {TAHUN} {NAMA_SEKOLAH}. Hak cipta
-            dilindungi.
+            &copy; {TAHUN} {NAMA_SEKOLAH}. Hak cipta dilindungi.
           </p>
           <a
             href="#"
-            className="inline-flex items-center gap-2 rounded-full border border-emerald-700 px-4 py-2 text-emerald-100 transition hover:bg-emerald-500 hover:text-white"
+            className="inline-flex items-center gap-2 border-2 border-lime-300 px-4 py-2 font-black uppercase text-lime-300 transition hover:bg-lime-300 hover:text-black"
           >
             Kembali ke atas <ArrowUp className="h-4 w-4" />
           </a>
@@ -1195,72 +1291,56 @@ export default function Footer() {
 }
 
 
+
 ======================================================================
 FILE: components/sections/ppdb.tsx
 ======================================================================
 
-﻿import { ArrowRight, GraduationCap } from "lucide-react";
+﻿"use client";
+
+import { useMemo } from "react";
+import { ArrowRight, GraduationCap } from "lucide-react";
 import { TiltedGridHero } from "@/components/ui/tilted-grid-hero";
+import { useKonten } from "@/lib/konten";
 
-// Ubah data di bawah ini sesuai informasi resmi sekolah
-const TAHUN_AJARAN = "2027/2028";
-const LINK_DAFTAR = "#"; // ganti dengan alamat pendaftaran resmi
-
-const jurusan = [
-  {
-    kode: "APHP",
-    nama: "Agribisnis Pengolahan Hasil Pertanian",
-    warna: ["#10b981", "#047857"],
-  },
-  {
-    kode: "TKJ",
-    nama: "Teknik Komputer dan Jaringan",
-    warna: ["#14b8a6", "#0f766e"],
-  },
-  {
-    kode: "TITL",
-    nama: "Teknik Instalasi Tenaga Listrik",
-    warna: ["#f59e0b", "#b45309"],
-  },
-  {
-    kode: "APAT",
-    nama: "Agribisnis Perikanan Air Tawar",
-    warna: ["#0ea5e9", "#1d4ed8"],
-  },
-];
-
-// Membuat gambar kartu (SVG) untuk carousel. Untuk memakai foto asli,
-// ganti `src` di `kartuJurusan` dengan path foto, misalnya "/jurusan/tkj.jpg".
+// Membuat gambar kartu (SVG) untuk carousel.
 function buatKartu(kode: string, nama: string, dari: string, ke: string) {
+  const esc = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">` +
     `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
     `<stop offset="0" stop-color="${dari}"/><stop offset="1" stop-color="${ke}"/>` +
     `</linearGradient></defs>` +
     `<rect width="1280" height="720" fill="url(#g)"/>` +
-    `<circle cx="1110" cy="110" r="270" fill="#fff" fill-opacity=".10"/>` +
-    `<circle cx="170" cy="680" r="230" fill="#fff" fill-opacity=".08"/>` +
-    `<text x="80" y="340" font-family="Arial, Helvetica, sans-serif" font-size="240" font-weight="800" fill="#fff">${kode}</text>` +
-    `<text x="86" y="440" font-family="Arial, Helvetica, sans-serif" font-size="46" font-weight="600" fill="#fff" fill-opacity=".95">${nama}</text>` +
-    `<text x="86" y="640" font-family="Arial, Helvetica, sans-serif" font-size="28" letter-spacing="6" fill="#fff" fill-opacity=".8">SMKN PERTANIAN 1 SUKARAJA</text>` +
+    `<rect x="12" y="12" width="1256" height="696" fill="none" stroke="#000" stroke-width="24"/>` +
+    `<text x="80" y="340" font-family="Arial Black, Arial, Helvetica, sans-serif" font-size="260" font-weight="900" fill="#fff">${esc(kode)}</text>` +
+    `<text x="86" y="440" font-family="Arial, Helvetica, sans-serif" font-size="48" font-weight="800" fill="#fff">${esc(nama.toUpperCase())}</text>` +
+    `<text x="86" y="640" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" letter-spacing="6" fill="#fff" fill-opacity=".85">SMKN PERTANIAN 1 SUKARAJA</text>` +
     `</svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-const kartuJurusan = jurusan.map((j) => ({
-  src: buatKartu(j.kode, j.nama, j.warna[0], j.warna[1]),
-  alt: j.nama,
-}));
-
 export default function Ppdb() {
+  const { jurusan, situs } = useKonten();
+
+  const kartuJurusan = useMemo(
+    () =>
+      jurusan.map((j) => ({
+        src: buatKartu(j.kode, j.nama, j.warna_dari, j.warna_ke),
+        alt: j.nama,
+      })),
+    [jurusan]
+  );
+
+  const link = situs.link_daftar || "#";
+  const eksternal = /^https?:\/\//i.test(link);
+
   return (
     <section
       id="ppdb"
-      className="relative scroll-mt-16 overflow-hidden bg-gradient-to-b from-white via-emerald-50/60 to-white pb-10 lg:pb-16 dark:from-background dark:via-emerald-950/20 dark:to-background"
+      className="relative scroll-mt-20 overflow-hidden border-b-4 border-black bg-white pb-10 text-black sm:scroll-mt-24 lg:pb-16"
     >
-      <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-emerald-200/40 blur-3xl" />
-      <div className="pointer-events-none absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-lime-200/40 blur-3xl" />
-
       {/* Kartu jurusan melengkung yang bisa digeser */}
       <TiltedGridHero
         images={kartuJurusan}
@@ -1270,140 +1350,109 @@ export default function Ppdb() {
         tileHeight={28}
         axis={55}
         curve={75}
-        className="h-[620px] w-full sm:h-[680px]"
+        className="h-[540px] w-full sm:h-[680px]"
       >
         <div className="pointer-events-none relative z-10 flex h-full flex-col items-center justify-between py-10 text-center">
           <div className="px-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs font-semibold text-emerald-700">
+            <span className="inline-flex items-center gap-2 bg-black px-4 py-1.5 text-xs font-black uppercase tracking-widest text-lime-300">
               <GraduationCap className="h-4 w-4" />
-              PPDB {TAHUN_AJARAN}
+              PPDB {situs.tahun_ajaran}
             </span>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-              Penerimaan Peserta Didik Baru
+            <h2 className="mt-4 text-4xl font-black uppercase leading-[0.95] tracking-tighter sm:text-6xl">
+              Penerimaan{" "}
+              <span className="inline-block -rotate-1 bg-lime-300 px-2">Peserta Didik Baru</span>
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
-              Bergabunglah bersama SMKN Pertanian 1 Sukaraja dan siapkan masa
-              depanmu di bidang pertanian dan teknologi.
-            </p>
           </div>
 
           {/* Ajakan daftar di bawah kartu */}
-          <div className="flex flex-col items-center gap-4 px-6">
-            <p className="text-xs text-muted-foreground">
-              Geser kartu atau gunakan tombol panah untuk melihat jurusan
-            </p>
-
-            <div className="pointer-events-auto relative inline-flex">
-              <span
-                aria-hidden
-                className="absolute inset-0 rounded-full bg-emerald-400/40 motion-safe:animate-ping [animation-duration:2.6s]"
-              />
-              <a
-                href={LINK_DAFTAR}
-                className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-gradient-to-r from-emerald-500 via-emerald-500 to-lime-500 py-3.5 pl-8 pr-4 text-base font-bold text-white shadow-xl shadow-emerald-300/60 transition duration-300 hover:-translate-y-1 hover:scale-105 hover:shadow-2xl hover:shadow-emerald-400/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 active:scale-95"
-              >
-                <span
-                  aria-hidden
-                  className="ppdb-shine pointer-events-none absolute inset-y-0 w-1/4 -skew-x-12 bg-white/40"
-                />
-                <span className="relative">Daftar Sekarang</span>
-                <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/25 transition duration-300 group-hover:translate-x-1 group-hover:bg-white group-hover:text-emerald-600">
-                  <ArrowRight className="h-5 w-5" />
-                </span>
-              </a>
-            </div>
+          <div className="px-6">
+            <a
+              href={link}
+              {...(eksternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              className="pointer-events-auto group inline-flex items-center gap-3 border-4 border-black bg-lime-300 py-3.5 pl-8 pr-4 text-base font-black uppercase tracking-wide text-black shadow-[6px_6px_0_0_#000] transition duration-150 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[10px_10px_0_0_#000] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black active:translate-x-0 active:translate-y-0 active:shadow-none"
+            >
+              Daftar Sekarang
+              <span className="flex h-9 w-9 items-center justify-center bg-black text-lime-300 transition duration-150 group-hover:translate-x-1">
+                <ArrowRight className="h-5 w-5" />
+              </span>
+            </a>
           </div>
         </div>
       </TiltedGridHero>
-
-      <style>{`
-        @keyframes ppdb-shine {
-          0% { left: -30%; }
-          55%, 100% { left: 130%; }
-        }
-        .ppdb-shine { animation: ppdb-shine 3.2s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) {
-          .ppdb-shine { animation: none; display: none; }
-        }
-      `}</style>
     </section>
   );
 }
+
 
 
 ======================================================================
 FILE: components/sections/sambutan.tsx
 ======================================================================
 
-﻿import { Quote } from "lucide-react";
+﻿"use client";
 
-const NAMA_KEPSEK = "[Nama Kepala Sekolah]";
+import { Quote } from "lucide-react";
+import { useKonten } from "@/lib/konten";
 
 export default function Sambutan() {
-  return (
-    <section id="sambutan" className="scroll-mt-16 bg-white py-20 lg:py-28 dark:bg-background">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-5">
-        <div className="relative mx-auto w-full max-w-sm lg:col-span-2">
-          <div className="absolute -bottom-4 -right-4 h-full w-full rounded-[2.5rem] bg-emerald-200/70" />
-          <div className="absolute -left-4 -top-4 h-24 w-24 rounded-full bg-lime-200" />
+  const { situs } = useKonten();
+  const nama = situs.nama_kepsek;
+  const paragraf = situs.sambutan
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[2.5rem] border-4 border-white bg-gradient-to-br from-emerald-100 to-emerald-300 shadow-xl">
-            {/* Ganti dengan foto kepala sekolah:
-                <img src="/kepsek.jpg" alt={NAMA_KEPSEK} className="h-full w-full object-cover" /> */}
-            <div className="flex h-full items-center justify-center text-sm font-medium text-emerald-700/70">
-              Foto Kepala Sekolah
-            </div>
+  return (
+    <section id="sambutan" className="scroll-mt-20 border-b-4 border-black bg-white py-20 text-black sm:scroll-mt-24 lg:py-28">
+      <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-5">
+        <div className="relative mx-auto w-full max-w-sm lg:col-span-2">
+          <div className="absolute -bottom-4 -right-4 h-full w-full bg-lime-300" />
+
+          <div className="relative aspect-[4/5] overflow-hidden border-4 border-black bg-emerald-500">
+            {situs.foto_kepsek ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={situs.foto_kepsek} alt={nama} className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm font-black uppercase text-black/70">
+                Foto Kepala Sekolah
+              </div>
+            )}
           </div>
 
-          <div className="absolute -bottom-6 left-1/2 w-[85%] -translate-x-1/2 rounded-2xl border border-emerald-100 bg-white px-5 py-3 text-center shadow-lg dark:bg-card">
-            <p className="font-semibold">{NAMA_KEPSEK}</p>
-            <p className="text-xs text-emerald-600">
+          <div className="absolute -bottom-8 left-1/2 w-[85%] -translate-x-1/2 border-4 border-black bg-black px-5 py-3 text-center text-white">
+            <p className="font-black uppercase">{nama}</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-lime-300">
               Kepala SMKN Pertanian 1 Sukaraja
             </p>
           </div>
         </div>
 
         <div className="lg:col-span-3">
-          <span className="inline-block rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs font-semibold text-emerald-700">
+          <span className="inline-block bg-black px-4 py-1.5 text-xs font-black uppercase tracking-widest text-lime-300">
             Sambutan Kepala Sekolah
           </span>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-            Tumbuh Bersama, <span className="text-emerald-600">Berkarya untuk Negeri</span>
+          <h2 className="mt-4 text-4xl font-black uppercase leading-[0.95] tracking-tighter sm:text-6xl">
+            Tumbuh Bersama,{" "}
+            <span className="inline-block -rotate-1 bg-lime-300 px-2">Berkarya untuk Negeri</span>
           </h2>
 
-          <div className="relative mt-8 rounded-3xl bg-emerald-50/70 p-6 sm:p-8">
-            <Quote className="absolute -top-4 left-6 h-9 w-9 rounded-full bg-emerald-500 p-2 text-white" />
-            <div className="space-y-4 text-muted-foreground">
-              <p>
-                Assalamu&apos;alaikum warahmatullahi wabarakatuh. Selamat datang
-                di website resmi SMKN Pertanian 1 Sukaraja. Kami bersyukur dapat
-                menyapa Anda melalui laman ini sebagai wadah informasi dan
-                perkenalan sekolah kami.
-              </p>
-              <p>
-                Melalui Kurikulum Merdeka, kami membekali peserta didik dengan
-                keterampilan di bidang pertanian dan teknologi, serta karakter
-                yang kuat melalui nilai-nilai Pancawaluya. Kami ingin lulusan
-                yang cageur, bageur, bener, pinter, dan singer: siap bekerja,
-                berwirausaha, maupun melanjutkan pendidikan.
-              </p>
-              <p>
-                Terima kasih kepada seluruh guru, tenaga kependidikan, orang
-                tua, dan mitra yang terus mendukung kemajuan sekolah. Mari kita
-                tumbuh bersama untuk mencetak generasi yang unggul dan
-                berakhlak.
-              </p>
-              <p className="font-medium text-foreground">
+          <div className="relative mt-10 border-4 border-black bg-white p-6 shadow-[8px_8px_0_0_#000] sm:p-8">
+            <Quote className="absolute -top-5 left-6 h-10 w-10 border-2 border-black bg-lime-300 p-2" />
+            <div className="space-y-4 font-medium text-black/85">
+              {paragraf.map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+              <p className="font-black text-black">
                 Wassalamu&apos;alaikum warahmatullahi wabarakatuh.
               </p>
             </div>
           </div>
 
           <div className="mt-8 flex items-center gap-3">
-            <div className="h-px w-12 bg-emerald-400" />
+            <div className="h-1 w-14 bg-black" />
             <div>
-              <p className="font-semibold">{NAMA_KEPSEK}</p>
-              <p className="text-sm text-muted-foreground">Kepala Sekolah</p>
+              <p className="font-black uppercase">{nama}</p>
+              <p className="text-sm font-bold text-black/70">Kepala Sekolah</p>
             </div>
           </div>
         </div>
@@ -1415,10 +1464,483 @@ export default function Sambutan() {
 
 
 ======================================================================
-FILE: components/ui/auth-card.tsx
+FILE: components/ui/admin-dashboard.tsx
 ======================================================================
 
 "use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  CheckCircle2,
+  GraduationCap,
+  LogOut,
+  ShieldCheck,
+  UserPlus,
+  Users,
+  XCircle,
+} from "lucide-react";
+import { getSupabase } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
+
+type GuruRow = {
+  id: string;
+  nama: string;
+  identitas: string | null;
+  is_admin: boolean;
+  created_at: string;
+};
+type Hasil = { email: string; ok: boolean; pesan?: string };
+
+const TABS = [
+  { id: "guru", label: "Daftar Guru", icon: Users },
+  { id: "undang", label: "Undang Guru", icon: UserPlus },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
+const tanggal = (iso: string) =>
+  new Date(iso).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+export default function AdminDashboard() {
+  const router = useRouter();
+  const [ready, setReady] = useState(false);
+  const [nama, setNama] = useState("");
+  const [tab, setTab] = useState<TabId>("guru");
+  const [guru, setGuru] = useState<GuruRow[]>([]);
+  const [loadError, setLoadError] = useState("");
+
+  // Form undang
+  const [teks, setTeks] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [hasil, setHasil] = useState<Hasil[]>([]);
+
+  const muatGuru = useCallback(async () => {
+    const { data, error: err } = await getSupabase()
+      .from("profiles")
+      .select("id, nama, identitas, is_admin, created_at")
+      .eq("peran", "guru")
+      .order("created_at", { ascending: false });
+    if (err) {
+      setLoadError("Gagal memuat daftar guru.");
+      return;
+    }
+    setLoadError("");
+    setGuru((data ?? []) as GuruRow[]);
+  }, []);
+
+  useEffect(() => {
+    let batal = false;
+    (async () => {
+      try {
+        const supabase = getSupabase();
+        const { data } = await supabase.auth.getUser();
+        if (!data.user) return router.replace("/login/guru");
+        const { data: p } = await supabase
+          .from("profiles")
+          .select("nama, is_admin")
+          .eq("id", data.user.id)
+          .single();
+        if (!p?.is_admin) return router.replace("/guru");
+        if (batal) return;
+        setNama(p.nama);
+        await muatGuru();
+        if (!batal) setReady(true);
+      } catch {
+        router.replace("/login/guru");
+      }
+    })();
+    return () => {
+      batal = true;
+    };
+  }, [router, muatGuru]);
+
+  const keluar = async () => {
+    await getSupabase().auth.signOut();
+    router.push("/");
+  };
+
+  const kirim = async () => {
+    // Format tiap baris: email, nama, nip (nip boleh dikosongkan)
+    const daftar = teks
+      .split("\n")
+      .map((b) => b.split(",").map((x) => x.trim()))
+      .filter((p) => p[0])
+      .map((p) => ({ email: p[0], nama: p[1] ?? "", nip: p[2] ?? "" }));
+
+    if (daftar.length === 0) return setError("Isi minimal satu baris.");
+    if (daftar.some((d) => !d.email.includes("@")))
+      return setError("Ada baris yang emailnya tidak valid.");
+
+    setLoading(true);
+    setError("");
+    setHasil([]);
+    try {
+      const { data } = await getSupabase().auth.getSession();
+      const res = await fetch("/api/guru/undang", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${data.session?.access_token ?? ""}`,
+        },
+        body: JSON.stringify({ daftar }),
+      });
+      const json = await res.json();
+      if (!res.ok) setError(json.error ?? "Gagal mengirim undangan.");
+      else {
+        setHasil(json.hasil as Hasil[]);
+        await muatGuru();
+      }
+    } catch {
+      setError("Tidak bisa terhubung ke server.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!ready) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+        Memuat dashboard...
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/40">
+      <header className="sticky top-0 z-30 border-b border-emerald-100 bg-white/80 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white">
+              <GraduationCap className="h-5 w-5" />
+            </span>
+            Kuis<span className="text-emerald-600">SMK</span>
+            <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+              <ShieldCheck className="h-3 w-3" />
+              Admin
+            </span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <span className="hidden truncate text-sm font-medium sm:block">{nama}</span>
+            <button
+              type="button"
+              onClick={keluar}
+              aria-label="Keluar"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-emerald-200 text-emerald-700 transition hover:bg-red-50 hover:text-red-600"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Dashboard Admin</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Kelola akun guru: lihat daftar dan undang guru baru.
+          </p>
+        </div>
+
+        {loadError && (
+          <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+            {loadError}
+          </p>
+        )}
+
+        <nav aria-label="Menu admin" className="flex gap-2">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              aria-current={tab === t.id ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition",
+                tab === t.id
+                  ? "bg-emerald-500 text-white shadow-md shadow-emerald-200"
+                  : "bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50"
+              )}
+            >
+              <t.icon className="h-4 w-4" />
+              {t.label}
+              {t.id === "guru" && ` (${guru.length})`}
+            </button>
+          ))}
+        </nav>
+
+        {tab === "guru" && (
+          <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left text-sm">
+                <thead className="bg-emerald-50/70 text-xs uppercase tracking-wide text-emerald-700">
+                  <tr>
+                    <th className="px-5 py-3 font-semibold">#</th>
+                    <th className="px-5 py-3 font-semibold">Nama</th>
+                    <th className="px-5 py-3 font-semibold">NIP</th>
+                    <th className="px-5 py-3 font-semibold">Peran</th>
+                    <th className="px-5 py-3 font-semibold">Dibuat</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-emerald-50">
+                  {guru.map((g, i) => (
+                    <tr key={g.id} className="transition hover:bg-emerald-50/50">
+                      <td className="px-5 py-3 text-muted-foreground">{i + 1}</td>
+                      <td className="px-5 py-3 font-medium">{g.nama}</td>
+                      <td className="px-5 py-3 text-muted-foreground">{g.identitas ?? "-"}</td>
+                      <td className="px-5 py-3">
+                        <span
+                          className={cn(
+                            "rounded-full px-3 py-1 text-xs font-semibold",
+                            g.is_admin
+                              ? "bg-amber-100 text-amber-700"
+                              : "bg-emerald-100 text-emerald-700"
+                          )}
+                        >
+                          {g.is_admin ? "Admin" : "Guru"}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground">{tanggal(g.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {guru.length === 0 && (
+              <p className="p-8 text-center text-sm text-muted-foreground">
+                Belum ada guru.
+              </p>
+            )}
+          </div>
+        )}
+
+        {tab === "undang" && (
+          <div className="rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
+            <h2 className="text-xl font-bold tracking-tight">Undang Guru</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Satu guru per baris, format: <code>email, nama, nip</code> (NIP boleh
+              dikosongkan). Maksimal 100 baris.
+            </p>
+
+            <textarea
+              value={teks}
+              onChange={(e) => {
+                setTeks(e.target.value);
+                setError("");
+              }}
+              rows={8}
+              placeholder={
+                "budi@gmail.com, Budi Santoso, 198001012005011001\nsiti@gmail.com, Siti Aminah"
+              }
+              className="mt-4 w-full rounded-xl border border-emerald-100 bg-emerald-50/50 px-3 py-2.5 font-mono text-sm outline-none focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+            />
+
+            {error && (
+              <p role="alert" className="mt-3 text-sm text-red-600">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={kirim}
+              disabled={loading}
+              className="mt-4 h-11 rounded-full bg-emerald-500 px-8 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-60"
+            >
+              {loading ? "Mengirim..." : "Kirim Undangan"}
+            </button>
+
+            {hasil.length > 0 && (
+              <ul className="mt-6 space-y-2">
+                {hasil.map((h) => (
+                  <li
+                    key={h.email}
+                    className="flex items-start gap-2 rounded-xl bg-emerald-50/60 px-3 py-2 text-sm"
+                  >
+                    {h.ok ? (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    ) : (
+                      <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+                    )}
+                    <span>
+                      <span className="font-medium">{h.email}</span>
+                      {h.ok ? " terkirim" : `: ${h.pesan}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+
+======================================================================
+FILE: components/ui/atur-sandi.tsx
+======================================================================
+
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { getSupabase } from "@/lib/supabase";
+
+type Fase = "cek" | "siap" | "tidak";
+
+export default function AturSandi() {
+  const router = useRouter();
+  const [fase, setFase] = useState<Fase>("cek");
+  const [sandi, setSandi] = useState("");
+  const [ulang, setUlang] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [detail, setDetail] = useState("");
+
+  // Supabase otomatis membaca token dari URL (#access_token=...) dan membuat sesi
+      useEffect(() => {
+    const supabase = getSupabase();
+    let batal = false;
+
+    (async () => {
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+
+      // Kalau Supabase menolak link, tampilkan alasannya
+      const alasan = hash.get("error_description");
+      if (alasan) {
+        if (!batal) setFase("tidak");
+        return;
+      }
+
+      // Buat sesi langsung dari token di URL
+      const access_token = hash.get("access_token");
+      const refresh_token = hash.get("refresh_token");
+      if (access_token && refresh_token) {
+        const { error } = await supabase.auth.setSession({
+          access_token,
+          refresh_token,
+        });
+        if (!batal) setFase(error ? "tidak" : "siap");
+        return;
+      }
+
+      // Tanpa token di URL: cek apakah sudah ada sesi
+      const { data } = await supabase.auth.getSession();
+      if (!batal) setFase(data.session ? "siap" : "tidak");
+    })();
+
+    return () => {
+      batal = true;
+    };
+  }, []);
+ 
+  const simpan = async (e: FormEvent) => {
+    e.preventDefault();
+    if (sandi.length < 8) return setError("Kata sandi minimal 8 karakter.");
+    if (sandi !== ulang) return setError("Kata sandi dan konfirmasinya belum sama.");
+    setLoading(true);
+    setError("");
+    const supabase = getSupabase();
+    const { error: err } = await supabase.auth.updateUser({ password: sandi });
+    if (err) {
+      setLoading(false);
+      return setError(err.message);
+    }
+    const { data } = await supabase.auth.getUser();
+    const { data: profil } = await supabase
+      .from("profiles")
+      .select("peran, is_admin")
+      .eq("id", data.user?.id ?? "")
+      .single();
+
+    router.replace(
+      profil?.is_admin ? "/admin" : profil?.peran === "guru" ? "/guru" : "/siswa"
+    );
+  };
+
+  const field =
+    "h-11 w-full rounded-xl border border-emerald-100 bg-emerald-50/50 px-3 text-sm outline-none focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100";
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-b from-emerald-50 via-white to-emerald-50 px-4">
+      <div className="w-full max-w-md rounded-3xl border border-emerald-100 bg-white p-8 shadow-2xl shadow-emerald-200/60">
+        {fase === "cek" && (
+          <p className="text-center text-sm text-muted-foreground">Memeriksa undangan...</p>
+        )}
+
+        {fase === "tidak" && (
+          <div className="text-center">
+            <h1 className="text-xl font-bold">Link tidak valid</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Link undangan sudah kedaluwarsa atau sudah dipakai. Minta undangan baru.
+            </p>
+              {detail && <p className="mt-2 text-xs text-red-600">{detail}</p>}
+          </div>
+          
+        )}
+
+        {fase === "siap" && (
+          <form onSubmit={simpan} noValidate className="space-y-4">
+            <div className="text-center">
+              <h1 className="text-2xl font-bold">Terima Undangan</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Buat kata sandi untuk akunmu.
+              </p>
+            </div>
+            <input
+              type="password"
+              placeholder="Kata sandi baru"
+              autoComplete="new-password"
+              value={sandi}
+              onChange={(e) => {
+                setSandi(e.target.value);
+                setError("");
+              }}
+              className={field}
+            />
+            <input
+              type="password"
+              placeholder="Ulangi kata sandi"
+              autoComplete="new-password"
+              value={ulang}
+              onChange={(e) => {
+                setUlang(e.target.value);
+                setError("");
+              }}
+              className={field}
+            />
+            {error && (
+              <p role="alert" className="text-sm text-red-600">
+                {error}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className="h-11 w-full rounded-xl bg-emerald-500 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-60"
+            >
+              {loading ? "Menyimpan..." : "Simpan & Masuk"}
+            </button>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}
+
+
+======================================================================
+FILE: components/ui/auth-card.tsx
+======================================================================
+
+﻿"use client";
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -1700,25 +2222,34 @@ export default function AuthCard({
         return;
       }
 
-      const { data: profil } = await supabase
+            const { data: profil } = await supabase
         .from("profiles")
-        .select("peran")
+        .select("peran, is_admin")
         .eq("id", data.user.id)
         .single();
 
+      // Admin -> dashboard admin
+      if (profil?.is_admin) {
+        router.push("/admin");
+        return;
+      }
+
+      // Guru biasa -> dashboard guru
       if (profil?.peran === "guru") {
         router.push("/guru");
         return;
       }
-      if (role === "guru") {
+
+      // Siswa yang mencoba masuk lewat halaman login guru
+      if ((role as Role) === "guru") {
         await supabase.auth.signOut();
         setStatus({ type: "error", text: "Akun ini bukan akun guru." });
         return;
       }
-      setStatus({
-        type: "success",
-        text: "Berhasil masuk. Dashboard siswa belum tersedia.",
-      });
+
+      // Siswa -> dashboard siswa
+      router.push("/siswa");
+      return;
     } catch {
       setStatus({
         type: "error",
@@ -1730,7 +2261,7 @@ export default function AuthCard({
   };
 
   return (
-    <main className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-gradient-to-b from-emerald-50 via-white to-emerald-50 px-4 py-16 dark:from-emerald-950 dark:via-background dark:to-emerald-950">
+    <main className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-gradient-to-b from-emerald-50 via-white to-emerald-50 px-4 py-16 dark:from-emerald-950 dark:via-background dark:to-emerald-950">
       {/* Dekorasi latar */}
       <div
         className="pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
@@ -2621,7 +3152,7 @@ export default function GuruDashboard() {
 
         const { data: profil } = await supabase
           .from("profiles")
-          .select("nama, peran")
+          .select("nama, peran, is_admin")
           .eq("id", data.user.id)
           .single();
         if (profil?.peran !== "guru") {
@@ -2720,16 +3251,16 @@ export default function GuruDashboard() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
         Memuat dashboard...
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-background dark:to-background">
+    <div className="flex min-h-dvh bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-background dark:to-background">
       {/* Sidebar desktop */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-emerald-100 bg-white/80 p-5 backdrop-blur lg:flex dark:bg-card/60">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-emerald-100 bg-white/80 p-5 backdrop-blur lg:flex dark:bg-card/60">
         <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white">
             <GraduationCap className="h-5 w-5" />
@@ -3255,33 +3786,38 @@ function goTo(href: string) {
   window.history.replaceState(null, "", href);
 }
 
+const navBtn =
+  "h-10 rounded-none border-2 border-transparent bg-transparent px-4 text-sm font-extrabold uppercase tracking-wide text-black dark:border-transparent dark:bg-transparent dark:text-black";
+const btnLogin =
+  "rounded-none border-2 border-black bg-white text-sm font-extrabold uppercase tracking-wide text-black shadow-[3px_3px_0_0_#000] dark:border-black dark:bg-white dark:text-black";
+const btnDaftar =
+  "rounded-none border-2 border-black bg-lime-300 text-sm font-extrabold uppercase tracking-wide text-black shadow-[3px_3px_0_0_#000] dark:border-black dark:bg-lime-300 dark:text-black";
+
 export default function Header({ navigationData }: HeaderProps) {
   const router = useRouter();
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-emerald-100 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+    <header className="sticky top-0 z-40 w-full border-b-4 border-black bg-white">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-24 sm:px-6">
         <a
           href="#"
           onClick={(e) => {
             e.preventDefault();
             goTo("#");
           }}
-          className="flex min-w-0 items-center gap-2.5 text-sm font-bold tracking-tight sm:text-base"
+          className="flex min-w-0 items-center gap-2.5 sm:gap-4"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-100 bg-white shadow-sm">
-            <Image
-              src="/logo-smkn-1-sukaraja.jpg"
-              alt=""
-              width={44}
-              height={44}
-              className="h-full w-full object-contain"
-              priority
-            />
-          </span>
-          <span className="max-w-[155px] leading-tight text-emerald-950 sm:max-w-none">
+          <Image
+            src="/logo-smkn-1-sukaraja.jpg"
+            alt="Lambang SMKN Pertanian 1 Sukaraja"
+            width={96}
+            height={96}
+            className="h-12 w-12 shrink-0 bg-transparent object-contain mix-blend-multiply sm:h-20 sm:w-20"
+            priority
+          />
+          <span className="max-w-[155px] text-sm font-black uppercase leading-tight tracking-tight text-black sm:max-w-none sm:text-lg">
             SMKN Pertanian 1 Sukaraja
-            <span className="mt-0.5 block text-[10px] font-medium tracking-wide text-emerald-700 sm:text-xs">
+            <span className="mt-1 block w-fit bg-black px-1.5 py-0.5 text-[10px] font-bold tracking-widest text-lime-300 sm:text-xs">
               KABUPATEN SUKABUMI
             </span>
           </span>
@@ -3293,7 +3829,8 @@ export default function Header({ navigationData }: HeaderProps) {
             <OriginButton
               key={item.title}
               aria-current={item.isActive ? "page" : undefined}
-              className="h-10 rounded-full border-transparent bg-transparent px-5 text-sm text-foreground dark:border-transparent dark:bg-transparent dark:text-foreground"
+              className={`${navBtn} ${item.isActive ? "border-black bg-lime-300" : ""}`}
+              fillClassName="bg-black"
               onClick={() => goTo(item.href)}
             >
               {item.title}
@@ -3303,14 +3840,15 @@ export default function Header({ navigationData }: HeaderProps) {
 
         <div className="flex items-center gap-2">
           <OriginButton
-            className="hidden h-10 rounded-full px-5 text-sm sm:inline-flex"
+            className={`hidden h-10 px-5 sm:inline-flex ${btnLogin}`}
+            fillClassName="bg-black"
             onClick={() => router.push("/login")}
           >
             Login
           </OriginButton>
           <OriginButton
-            className="hidden h-10 rounded-full border-transparent bg-emerald-500 px-5 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white sm:inline-flex"
-            fillClassName="bg-emerald-950 dark:bg-emerald-900"
+            className={`hidden h-10 px-5 sm:inline-flex ${btnDaftar}`}
+            fillClassName="bg-black"
             onClick={() => router.push("/daftar")}
           >
             Buat Akun
@@ -3318,37 +3856,43 @@ export default function Header({ navigationData }: HeaderProps) {
 
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="outline" size="icon" className="md:hidden">
+              <Button
+                variant="outline"
+                size="icon"
+                className="touch-manipulation rounded-none border-2 border-black bg-lime-300 text-black shadow-[3px_3px_0_0_#000] hover:bg-lime-400 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none md:hidden"
+              >
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Buka menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="right">
+            <SheetContent side="right" className="border-l-4 border-black bg-white">
               <SheetHeader>
-                <SheetTitle>Menu</SheetTitle>
+                <SheetTitle className="font-black uppercase tracking-wide">Menu</SheetTitle>
               </SheetHeader>
               <nav className="mt-6 flex flex-col gap-2 px-4">
                 {navigationData.map((item) => (
                   <OriginButton
                     key={item.title}
                     aria-current={item.isActive ? "page" : undefined}
-                    className="h-11 w-full justify-start rounded-full border-transparent bg-transparent px-5 text-sm text-foreground dark:border-transparent dark:bg-transparent dark:text-foreground"
+                    className={`${navBtn} h-12 w-full justify-start border-black`}
+                    fillClassName="bg-black"
                     onClick={() => goTo(item.href)}
                   >
                     {item.title}
                   </OriginButton>
                 ))}
               </nav>
-              <div className="mt-6 flex flex-col gap-2 px-4">
+              <div className="mt-6 flex flex-col gap-3 px-4">
                 <OriginButton
-                  className="h-11 w-full rounded-full text-sm"
+                  className={`h-12 w-full ${btnLogin}`}
+                  fillClassName="bg-black"
                   onClick={() => router.push("/login")}
                 >
                   Login
                 </OriginButton>
                 <OriginButton
-                  className="h-11 w-full rounded-full border-transparent bg-emerald-500 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white"
-                  fillClassName="bg-emerald-950 dark:bg-emerald-900"
+                  className={`h-12 w-full ${btnDaftar}`}
+                  fillClassName="bg-black"
                   onClick={() => router.push("/daftar")}
                 >
                   Buat Akun
@@ -3363,6 +3907,7 @@ export default function Header({ navigationData }: HeaderProps) {
 }
 
 
+
 ======================================================================
 FILE: components/ui/hero-01-utils/hero.tsx
 ======================================================================
@@ -3375,9 +3920,11 @@ import {
   ArrowRight,
   Award,
   CheckCircle2,
+  Fish,
   Leaf,
   RotateCcw,
   Sparkles,
+  Sprout,
   Terminal,
   XCircle,
   Zap,
@@ -3400,16 +3947,52 @@ const soal = [
     answer: 1,
   },
   {
+    jurusan: "TITL",
+    q: "Satuan untuk hambatan listrik adalah...",
+    options: ["Volt", "Ampere", "Ohm", "Watt"],
+    answer: 2,
+  },
+  {
+    jurusan: "ATPH",
+    q: "Tanaman berikut yang termasuk tanaman pangan sumber karbohidrat adalah...",
+    options: ["Padi", "Cabai", "Bayam", "Tomat"],
+    answer: 0,
+  },
+  {
+    jurusan: "APAT",
+    q: "Ikan air tawar yang banyak dibudidayakan di kolam adalah...",
+    options: ["Tuna", "Kakap", "Tongkol", "Lele"],
+    answer: 3,
+  },
+  {
     jurusan: "TKJ",
     q: "Alamat IP versi 4 (IPv4) terdiri dari berapa bit?",
     options: ["8 bit", "16 bit", "32 bit", "64 bit"],
     answer: 2,
   },
   {
+    jurusan: "TITL",
+    q: "Komponen pengaman instalasi listrik yang memutus arus saat terjadi hubungan singkat adalah...",
+    options: ["Stop kontak", "MCB", "Fitting", "Saklar"],
+    answer: 1,
+  },
+  {
     jurusan: "APHP",
     q: "Pengawetan makanan dengan cara mengurangi kadar air disebut...",
     options: ["Perendaman", "Pembekuan", "Pencucian", "Pengeringan"],
     answer: 3,
+  },
+  {
+    jurusan: "ATPH",
+    q: "Perbanyakan tanaman dengan menempelkan mata tunas ke batang bawah disebut...",
+    options: ["Penyiraman", "Penyiangan", "Okulasi", "Pemangkasan"],
+    answer: 2,
+  },
+  {
+    jurusan: "APAT",
+    q: "Alat yang digunakan untuk mengukur tingkat keasaman air kolam adalah...",
+    options: ["Termometer", "pH meter", "Barometer", "Higrometer"],
+    answer: 1,
   },
 ];
 
@@ -3448,62 +4031,58 @@ export default function HeroSection() {
   };
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-emerald-50 via-white to-white dark:from-emerald-950/30 dark:via-background dark:to-background">
-      {/* Dekorasi latar */}
+    <section className="relative overflow-hidden border-b-4 border-black bg-emerald-950 text-white">
+      {/* Pola garis tegas */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
+        className="pointer-events-none absolute inset-0 opacity-100"
         style={{
           backgroundImage:
-            "radial-gradient(circle, rgb(16 185 129 / 0.25) 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
+            "linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px)",
+          backgroundSize: "48px 48px",
         }}
       />
-      <div className="hero-blob pointer-events-none absolute -left-24 top-10 h-80 w-80 rounded-full bg-emerald-300/40 blur-3xl" />
-      <div className="hero-blob-slow pointer-events-none absolute -right-20 bottom-0 h-96 w-96 rounded-full bg-lime-300/40 blur-3xl" />
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-28">
+      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-12 sm:gap-14 sm:px-6 sm:py-16 lg:grid-cols-2 lg:py-24">
         {/* Teks */}
         <div className="text-center lg:text-left">
-          <div className="mx-auto flex w-fit max-w-full items-center gap-3 rounded-2xl border border-emerald-100 bg-white/95 p-2 pr-4 text-left shadow-sm lg:mx-0">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-emerald-100">
-              <Image
-                src="/logo-smkn-1-sukaraja.jpg"
-                alt="Lambang SMKN Pertanian 1 Sukaraja"
-                width={96}
-                height={96}
-                className="h-full w-full object-contain"
-                priority
-              />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-bold leading-snug text-emerald-950 sm:text-sm">
+          <div className="mx-auto flex w-fit max-w-full items-center gap-3 bg-white p-2 pr-4 text-left shadow-[5px_5px_0_0_#bef264] sm:gap-4 lg:mx-0">
+            <Image
+              src="/logo-smkn-1-sukaraja.jpg"
+              alt="Lambang SMKN Pertanian 1 Sukaraja"
+              width={96}
+              height={96}
+              className="h-16 w-16 shrink-0 object-contain sm:h-20 sm:w-20"
+              priority
+            />
+            <span className="min-w-0 text-black">
+              <span className="block text-xs font-black uppercase leading-snug sm:text-sm">
                 SMKN Pertanian 1 Sukaraja
               </span>
-              <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700 sm:text-[11px]">
+              <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] sm:text-[11px]">
                 Kabupaten Sukabumi
-                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-amber-500" />
-                <span className="text-amber-700">Istimewa</span>
+                <span aria-hidden="true" className="h-1.5 w-1.5 bg-black" />
+                <span className="bg-lime-300 px-1.5">Istimewa</span>
               </span>
             </span>
           </div>
 
-          <h1 className="mt-6 text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
+          <h1 className="mt-8 text-4xl font-black uppercase leading-[0.95] tracking-tighter sm:text-6xl lg:text-7xl">
             Uji Pengetahuanmu,{" "}
-            <span className="bg-gradient-to-r from-emerald-500 to-lime-500 bg-clip-text text-transparent">
+            <span className="mt-2 inline-block -rotate-1 bg-lime-300 px-3 py-1 text-black">
               Tumbuh Lebih Pintar
             </span>
           </h1>
 
-          <p className="mx-auto mt-6 max-w-xl text-base text-muted-foreground sm:text-lg lg:mx-0">
+          <p className="mx-auto mt-6 max-w-xl text-base font-medium text-white/85 sm:text-lg lg:mx-0">
             Kerjakan kuis interaktif seputar pertanian dan teknologi komputer.
             Dapatkan skor langsung, pelajari pembahasannya, dan siapkan dirimu
             untuk ujian.
           </p>
 
-          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row lg:justify-start justify-center">
+          <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row lg:justify-start">
             <OriginButton
-              className="group h-12 rounded-full border-transparent bg-emerald-500 px-8 text-base font-semibold text-white shadow-lg shadow-emerald-200 dark:bg-emerald-500 dark:text-white"
-              fillClassName="bg-emerald-950 dark:bg-emerald-900"
+              className="group h-14 w-full rounded-none border-2 border-black bg-lime-300 px-8 text-base font-black uppercase tracking-wide text-black shadow-[5px_5px_0_0_#fff] sm:w-auto dark:border-black dark:bg-lime-300 dark:text-black"
+              fillClassName="bg-black"
               onClick={() =>
                 document
                   .getElementById("kuis")
@@ -3511,10 +4090,11 @@ export default function HeroSection() {
               }
             >
               Mulai Kuis
-              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+              <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />
             </OriginButton>
             <OriginButton
-              className="h-12 rounded-full px-8 text-base"
+              className="h-14 w-full rounded-none border-2 border-white bg-transparent px-8 text-base font-black uppercase tracking-wide text-white sm:w-auto dark:border-white dark:bg-transparent dark:text-white"
+              fillClassName="bg-white"
               onClick={() =>
                 document
                   .getElementById("fasilitas")
@@ -3525,15 +4105,17 @@ export default function HeroSection() {
             </OriginButton>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-2 sm:gap-3 lg:justify-start">
             {[
-              { icon: Zap, text: "Skor langsung" },
-              { icon: Leaf, text: "Jurusan APHP" },
-              { icon: Terminal, text: "Jurusan TKJ" },
+              { icon: Leaf, text: "APHP" },
+              { icon: Terminal, text: "TKJ" },
+              { icon: Zap, text: "TITL" },
+              { icon: Sprout, text: "ATPH" },
+              { icon: Fish, text: "APAT" },
             ].map((c) => (
               <span
                 key={c.text}
-                className="inline-flex items-center gap-2 rounded-full bg-emerald-100/70 px-4 py-2 text-sm font-medium text-emerald-800"
+                className="inline-flex items-center gap-2 border-2 border-lime-300 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-lime-300 sm:px-4 sm:py-2 sm:text-sm"
               >
                 <c.icon className="h-4 w-4" />
                 {c.text}
@@ -3543,40 +4125,35 @@ export default function HeroSection() {
         </div>
 
         {/* Kartu kuis interaktif */}
-        <div id="kuis" className="relative mx-auto w-full max-w-lg scroll-mt-24">
+        <div id="kuis" className="relative mx-auto w-full max-w-lg scroll-mt-20 sm:scroll-mt-24">
           {/* Chip melayang */}
-          <div className="hero-float absolute -left-4 -top-5 z-10 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-white px-4 py-2 text-sm font-semibold shadow-lg sm:-left-8">
-            <Award className="h-5 w-5 text-amber-500" />
+          <div className="hero-float absolute -left-1 -top-6 z-10 flex items-center gap-2 border-2 border-black bg-lime-300 px-3 py-1.5 text-xs font-black uppercase text-black shadow-[3px_3px_0_0_#000] sm:-left-6 sm:px-4 sm:py-2 sm:text-sm">
+            <Award className="h-5 w-5" />
             Skor: {score}/{soal.length}
           </div>
-          <div className="hero-float-delay absolute -bottom-5 -right-3 z-10 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-white px-4 py-2 text-sm font-semibold shadow-lg sm:-right-6">
-            <Sparkles className="h-5 w-5 text-emerald-500" />
+          <div className="hero-float-delay absolute -bottom-6 -right-1 z-10 flex items-center gap-2 border-2 border-black bg-white px-3 py-1.5 text-xs font-black uppercase text-black shadow-[3px_3px_0_0_#000] sm:-right-6 sm:px-4 sm:py-2 sm:text-sm">
+            <Sparkles className="h-5 w-5" />
             Coba jawab!
           </div>
 
-          <div className="relative rounded-[2rem] border border-emerald-100 bg-white/90 p-6 shadow-2xl shadow-emerald-200/60 backdrop-blur sm:p-8 dark:bg-card">
+          <div className="relative border-4 border-black bg-white p-5 text-black shadow-[10px_10px_0_0_#bef264] sm:p-8">
             {!finished ? (
               <>
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="rounded-full bg-emerald-500 px-3 py-1 text-white">
-                    {current.jurusan}
-                  </span>
-                  <span className="text-muted-foreground">
-                    Soal {index + 1} dari {soal.length}
+                <div className="flex items-center justify-between text-xs font-black uppercase">
+                  <span className="bg-black px-3 py-1 text-lime-300">{current.jurusan}</span>
+                  <span>
+                    Soal {index + 1} / {soal.length}
                   </span>
                 </div>
 
-                <div className="mt-4 h-2 overflow-hidden rounded-full bg-emerald-100">
+                <div className="mt-4 h-3 overflow-hidden border-2 border-black bg-white">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-400 transition-all duration-500"
+                    className="h-full bg-emerald-500 transition-all duration-500"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
 
-                <h2
-                  key={index}
-                  className="hero-pop mt-6 text-lg font-semibold leading-snug"
-                >
+                <h2 key={index} className="hero-pop mt-6 text-base font-extrabold leading-snug sm:text-lg">
                   {current.q}
                 </h2>
 
@@ -3585,12 +4162,12 @@ export default function HeroSection() {
                     const isCorrect = i === current.answer;
                     const isSelected = i === selected;
                     let style =
-                      "border-emerald-100 bg-white hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50 hover:shadow-md dark:bg-background";
+                      "border-black bg-white hover:bg-lime-300 hover:shadow-[4px_4px_0_0_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-none";
                     if (answered && isCorrect)
-                      style = "border-emerald-500 bg-emerald-50 text-emerald-800";
+                      style = "border-black bg-lime-300 shadow-[4px_4px_0_0_#000]";
                     else if (answered && isSelected)
-                      style = "hero-shake border-red-400 bg-red-50 text-red-700";
-                    else if (answered) style = "border-emerald-100 opacity-50";
+                      style = "hero-shake border-black bg-red-500 text-white shadow-[4px_4px_0_0_#000]";
+                    else if (answered) style = "border-black/30 text-black/40";
 
                     return (
                       <button
@@ -3598,18 +4175,14 @@ export default function HeroSection() {
                         type="button"
                         disabled={answered}
                         onClick={() => pilih(i)}
-                        className={`flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-sm font-medium transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${style}`}
+                        className={`flex w-full touch-manipulation items-center gap-3 border-2 px-3 py-3 text-left text-sm font-bold transition duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500 sm:px-4 ${style}`}
                       >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-xs font-bold text-emerald-700">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-black text-xs font-black text-white">
                           {huruf[i]}
                         </span>
                         <span className="flex-1">{opt}</span>
-                        {answered && isCorrect && (
-                          <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-                        )}
-                        {answered && isSelected && !isCorrect && (
-                          <XCircle className="h-5 w-5 text-red-500" />
-                        )}
+                        {answered && isCorrect && <CheckCircle2 className="h-6 w-6" />}
+                        {answered && isSelected && !isCorrect && <XCircle className="h-6 w-6" />}
                       </button>
                     );
                   })}
@@ -3618,11 +4191,11 @@ export default function HeroSection() {
                 <div className="mt-5 flex min-h-11 items-center justify-between gap-3">
                   <p
                     aria-live="polite"
-                    className={`text-sm font-medium ${
+                    className={`text-sm font-extrabold ${
                       !answered
-                        ? "text-muted-foreground"
+                        ? "text-black/60"
                         : selected === current.answer
-                          ? "text-emerald-600"
+                          ? "text-emerald-700"
                           : "text-red-600"
                     }`}
                   >
@@ -3635,7 +4208,7 @@ export default function HeroSection() {
                   {answered && (
                     <Button
                       onClick={lanjut}
-                      className="hero-pop shrink-0 gap-2 rounded-full bg-emerald-500 text-white hover:bg-emerald-600"
+                      className="hero-pop shrink-0 touch-manipulation gap-2 rounded-none border-2 border-black bg-black px-5 font-black uppercase text-lime-300 shadow-[3px_3px_0_0_#bef264] hover:bg-emerald-600 hover:text-white active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
                     >
                       {index === soal.length - 1 ? "Lihat Hasil" : "Lanjut"}
                       <ArrowRight className="h-4 w-4" />
@@ -3645,13 +4218,13 @@ export default function HeroSection() {
               </>
             ) : (
               <div className="hero-pop flex flex-col items-center py-6 text-center">
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-lime-400 text-white shadow-lg">
+                <div className="flex h-20 w-20 items-center justify-center border-4 border-black bg-lime-300 shadow-[5px_5px_0_0_#000]">
                   <Award className="h-10 w-10" />
                 </div>
-                <h2 className="mt-5 text-2xl font-bold">
+                <h2 className="mt-6 text-3xl font-black uppercase tracking-tight">
                   Skor kamu {score}/{soal.length}
                 </h2>
-                <p className="mt-2 max-w-xs text-sm text-muted-foreground">
+                <p className="mt-2 max-w-xs text-sm font-medium text-black/75">
                   {score === soal.length
                     ? "Sempurna! Pengetahuanmu sudah siap untuk tantangan berikutnya."
                     : score >= soal.length / 2
@@ -3660,7 +4233,7 @@ export default function HeroSection() {
                 </p>
                 <Button
                   onClick={ulang}
-                  className="mt-6 gap-2 rounded-full bg-emerald-500 px-6 text-white hover:bg-emerald-600"
+                  className="mt-6 touch-manipulation gap-2 rounded-none border-2 border-black bg-black px-6 font-black uppercase text-lime-300 shadow-[4px_4px_0_0_#bef264] hover:bg-emerald-600 hover:text-white active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
                 >
                   <RotateCcw className="h-4 w-4" />
                   Main Lagi
@@ -3672,23 +4245,21 @@ export default function HeroSection() {
       </div>
 
       <style>{`
-        @keyframes hero-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-        @keyframes hero-blob { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,20px) scale(1.1); } }
-        @keyframes hero-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+        @keyframes hero-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        @keyframes hero-pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
         @keyframes hero-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
         .hero-float { animation: hero-float 4s ease-in-out infinite; }
         .hero-float-delay { animation: hero-float 4s ease-in-out 1.2s infinite; }
-        .hero-blob { animation: hero-blob 10s ease-in-out infinite; }
-        .hero-blob-slow { animation: hero-blob 14s ease-in-out infinite reverse; }
-        .hero-pop { animation: hero-pop .35s ease-out both; }
+        .hero-pop { animation: hero-pop .3s ease-out both; }
         .hero-shake { animation: hero-shake .35s ease-in-out; }
         @media (prefers-reduced-motion: reduce) {
-          .hero-float, .hero-float-delay, .hero-blob, .hero-blob-slow, .hero-pop, .hero-shake { animation: none; }
+          .hero-float, .hero-float-delay, .hero-pop, .hero-shake { animation: none; }
         }
       `}</style>
     </section>
   );
 }
+
 
 
 ======================================================================
@@ -3749,6 +4320,27 @@ Input.displayName = "Input"
 
 export { Input }
 
+
+
+======================================================================
+FILE: components/ui/invite-redirect.tsx
+======================================================================
+
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+
+export default function InviteRedirect() {
+  const router = useRouter();
+  useEffect(() => {
+    const h = window.location.hash;
+    if (h.includes("access_token") && /type=(invite|recovery)/.test(h)) {
+      router.replace(`/atur-sandi${h}`);
+    }
+  }, [router]);
+  return null;
+}
 
 
 ======================================================================
@@ -4033,7 +4625,7 @@ export default function KuisBuilder() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
         Memuat...
       </div>
     );
@@ -4043,7 +4635,7 @@ export default function KuisBuilder() {
     "w-full rounded-xl border border-emerald-100 bg-emerald-50/50 px-3 text-sm outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100";
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-background dark:to-background">
+    <div className="flex min-h-dvh flex-col bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-background dark:to-background">
       {/* Bar atas */}
       <header className="sticky top-0 z-30 border-b border-emerald-100 bg-white/85 backdrop-blur dark:bg-background/80">
         <div className="flex items-center gap-3 px-4 py-3 sm:px-8">
@@ -4507,6 +5099,504 @@ export default function KuisBuilder() {
   );
 }
 
+
+
+======================================================================
+FILE: components/ui/kuis-runner.tsx
+======================================================================
+
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  Clock,
+  XCircle,
+} from "lucide-react";
+import { OriginButton } from "@/components/ui/origin-button";
+import { getSupabase } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
+
+type Tipe = "pilihan_ganda" | "multi_pilih" | "benar_salah" | "isian" | "esai";
+
+type SoalKerja = {
+  id: number;
+  tipe: Tipe;
+  pertanyaan: string;
+  pilihan: string[];
+  poin: number;
+  waktu: number; // detik
+};
+
+type Jawaban = Record<string, number[] | string>;
+
+type Hasil = {
+  skor: number;
+  benar: number;
+  total: number;
+  detail: { id: number; benar: boolean | null }[];
+};
+
+type Fase = "memuat" | "siap" | "kerja" | "kirim" | "gagal" | "selesai" | "galat";
+
+const HURUF = ["A", "B", "C", "D", "E", "F"];
+
+const LABEL: Record<Tipe, string> = {
+  pilihan_ganda: "Pilihan ganda",
+  multi_pilih: "Pilih semua yang benar",
+  benar_salah: "Benar atau salah",
+  isian: "Isian singkat",
+  esai: "Esai",
+};
+
+function format(detik: number) {
+  const m = Math.floor(detik / 60);
+  const s = detik % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+export default function KuisRunner() {
+  const router = useRouter();
+  const params = useParams<{ id: string }>();
+  const kuisId = Number(params.id);
+
+  const [fase, setFase] = useState<Fase>("memuat");
+  const [pesan, setPesan] = useState("");
+  const [judul, setJudul] = useState("");
+  const [soal, setSoal] = useState<SoalKerja[]>([]);
+  const [index, setIndex] = useState(0);
+  const [jawaban, setJawaban] = useState<Jawaban>({});
+  const [sisa, setSisa] = useState(0);
+  const [hasil, setHasil] = useState<Hasil | null>(null);
+
+  const soalIni = soal[index];
+
+  // Muat kuis + soal (tanpa kunci jawaban)
+  useEffect(() => {
+    if (!Number.isFinite(kuisId)) {
+      setPesan("Kuis tidak ditemukan.");
+      setFase("galat");
+      return;
+    }
+    let batal = false;
+    (async () => {
+      try {
+        const supabase = getSupabase();
+        const { data } = await supabase.auth.getUser();
+        if (!data.user) return router.replace("/login");
+
+        const { data: kuis, error: e1 } = await supabase
+          .from("kuis")
+          .select("judul")
+          .eq("id", kuisId)
+          .single();
+        if (e1 || !kuis) throw new Error("Kuis tidak ditemukan atau belum aktif.");
+
+        const { data: daftar, error: e2 } = await supabase.rpc("soal_untuk_kerja", {
+          p_kuis_id: kuisId,
+        });
+        if (e2) throw new Error(e2.message);
+        if (batal) return;
+
+        setJudul(kuis.judul);
+        setSoal((daftar ?? []) as SoalKerja[]);
+        setFase("siap");
+      } catch (e) {
+        if (batal) return;
+        setPesan(e instanceof Error ? e.message : "Gagal memuat kuis.");
+        setFase("galat");
+      }
+    })();
+    return () => {
+      batal = true;
+    };
+  }, [kuisId, router]);
+
+  const kirim = useCallback(
+    async (data: Jawaban) => {
+      setFase("kirim");
+      const { data: res, error } = await getSupabase().rpc("kirim_jawaban", {
+        p_kuis_id: kuisId,
+        p_jawaban: data,
+      });
+      if (error) {
+        setPesan(error.message);
+        setFase("gagal");
+        return;
+      }
+      setHasil(res as Hasil);
+      setFase("selesai");
+    },
+    [kuisId]
+  );
+
+  const lanjut = useCallback(() => {
+    if (index >= soal.length - 1) {
+      void kirim(jawaban);
+      return;
+    }
+    const next = index + 1;
+    setIndex(next);
+    setSisa(soal[next].waktu);
+  }, [index, soal, jawaban, kirim]);
+
+  const mulai = () => {
+    setIndex(0);
+    setSisa(soal[0].waktu);
+    setFase("kerja");
+  };
+
+  // Hitung mundur per soal
+  useEffect(() => {
+    if (fase !== "kerja" || !soal[index]) return;
+    const batas = Date.now() + soal[index].waktu * 1000;
+    const id = setInterval(() => {
+      setSisa(Math.max(0, Math.ceil((batas - Date.now()) / 1000)));
+    }, 250);
+    return () => clearInterval(id);
+  }, [fase, index, soal]);
+
+  // Waktu habis -> otomatis lanjut
+  useEffect(() => {
+    if (fase === "kerja" && sisa <= 0) lanjut();
+  }, [fase, sisa, lanjut]);
+
+  // Peringatan jika halaman ditutup saat kuis berjalan
+  useEffect(() => {
+    if (fase !== "kerja" && fase !== "kirim") return;
+    const h = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [fase]);
+
+  const pilih = (i: number) => {
+    if (!soalIni) return;
+    setJawaban((j) => {
+      const sekarang = (j[soalIni.id] as number[] | undefined) ?? [];
+      if (soalIni.tipe === "multi_pilih") {
+        const next = sekarang.includes(i)
+          ? sekarang.filter((x) => x !== i)
+          : [...sekarang, i];
+        return { ...j, [soalIni.id]: next.sort((a, b) => a - b) };
+      }
+      return { ...j, [soalIni.id]: [i] };
+    });
+  };
+
+  const isi = (teks: string) => {
+    if (!soalIni) return;
+    setJawaban((j) => ({ ...j, [soalIni.id]: teks }));
+  };
+
+  const totalPoin = useMemo(() => soal.reduce((a, s) => a + s.poin, 0), [soal]);
+  const totalDetik = useMemo(() => soal.reduce((a, s) => a + s.waktu, 0), [soal]);
+
+  const kartu =
+    "rounded-[2rem] border border-emerald-100 bg-white/90 p-6 shadow-2xl shadow-emerald-200/60 backdrop-blur sm:p-8 dark:bg-card";
+
+  return (
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-b from-emerald-50 via-white to-emerald-50 px-4 py-10 dark:from-emerald-950 dark:via-background dark:to-emerald-950">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle, rgb(16 185 129 / 0.25) 1px, transparent 1px)",
+          backgroundSize: "24px 24px",
+        }}
+      />
+
+      <div className="relative z-10 w-full max-w-2xl">
+        {fase === "memuat" && (
+          <p className="text-center text-sm text-muted-foreground">Memuat kuis...</p>
+        )}
+
+        {fase === "galat" && (
+          <div className={cn(kartu, "text-center")}>
+            <AlertCircle className="mx-auto h-10 w-10 text-red-500" />
+            <p className="mt-3 font-semibold">{pesan}</p>
+            <OriginButton
+              onClick={() => router.push("/siswa")}
+              className="mt-6 h-11 rounded-full px-6 text-sm"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Kembali ke dashboard
+            </OriginButton>
+          </div>
+        )}
+
+        {/* ───────── Pengantar ───────── */}
+        {fase === "siap" && (
+          <div className={kartu}>
+            <p className="text-xs font-bold uppercase tracking-widest text-emerald-600">
+              Kuis
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight">{judul}</h1>
+
+            <dl className="mt-6 grid grid-cols-3 gap-3 text-center text-sm">
+              <div className="rounded-xl bg-emerald-50/70 p-3">
+                <dt className="text-xs text-muted-foreground">Soal</dt>
+                <dd className="text-lg font-bold">{soal.length}</dd>
+              </div>
+              <div className="rounded-xl bg-emerald-50/70 p-3">
+                <dt className="text-xs text-muted-foreground">Total poin</dt>
+                <dd className="text-lg font-bold">{totalPoin}</dd>
+              </div>
+              <div className="rounded-xl bg-emerald-50/70 p-3">
+                <dt className="text-xs text-muted-foreground">Waktu</dt>
+                <dd className="text-lg font-bold">
+                  ±{Math.max(1, Math.ceil(totalDetik / 60))} mnt
+                </dd>
+              </div>
+            </dl>
+
+            <ul className="mt-6 space-y-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
+              <li>• Setiap soal punya batas waktu sendiri.</li>
+              <li>• Soal tidak bisa diulang atau dikembalikan.</li>
+              <li>• Kuis hanya bisa dikerjakan satu kali.</li>
+            </ul>
+
+            <div className="mt-6 flex justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => router.push("/siswa")}
+                className="h-11 rounded-full px-5 text-sm font-medium text-muted-foreground transition hover:bg-emerald-50"
+              >
+                Kembali
+              </button>
+              <OriginButton
+                onClick={mulai}
+                className="h-11 rounded-full border-transparent bg-emerald-500 px-8 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white"
+                fillClassName="bg-emerald-950 dark:bg-emerald-900"
+              >
+                Mulai
+                <ArrowRight className="h-4 w-4" />
+              </OriginButton>
+            </div>
+          </div>
+        )}
+
+        {/* ───────── Mengerjakan ───────── */}
+        {fase === "kerja" && soalIni && (
+          <div className={kartu}>
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span className="rounded-full bg-emerald-500 px-3 py-1 text-white">
+                {LABEL[soalIni.tipe]}
+              </span>
+              <span className="text-muted-foreground">
+                Soal {index + 1} dari {soal.length} · {soalIni.poin} poin
+              </span>
+            </div>
+
+            {/* Progres kuis */}
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-emerald-100">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-400 transition-all duration-500"
+                style={{ width: `${(index / soal.length) * 100}%` }}
+              />
+            </div>
+
+            {/* Timer soal */}
+            <div className="mt-4 flex items-center gap-3">
+              <span
+                className={cn(
+                  "inline-flex w-20 items-center gap-1.5 text-sm font-bold tabular-nums",
+                  sisa <= 5 ? "text-red-600" : "text-emerald-700"
+                )}
+              >
+                <Clock className="h-4 w-4" />
+                {format(sisa)}
+              </span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-emerald-100">
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-all duration-300 ease-linear",
+                    sisa <= 5 ? "bg-red-500" : "bg-emerald-500"
+                  )}
+                  style={{ width: `${(sisa / soalIni.waktu) * 100}%` }}
+                />
+              </div>
+            </div>
+
+            <h2 className="mt-6 whitespace-pre-wrap text-lg font-semibold leading-snug">
+              {soalIni.pertanyaan}
+            </h2>
+
+            <div className="mt-5">
+              {(soalIni.tipe === "pilihan_ganda" ||
+                soalIni.tipe === "multi_pilih" ||
+                soalIni.tipe === "benar_salah") && (
+                <div className="space-y-3">
+                  {soalIni.pilihan.map((opt, i) => {
+                    const dipilih = (
+                      (jawaban[soalIni.id] as number[] | undefined) ?? []
+                    ).includes(i);
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => pilih(i)}
+                        aria-pressed={dipilih}
+                        className={cn(
+                          "flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-sm font-medium transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                          dipilih
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-800"
+                            : "border-emerald-100 bg-white hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50 hover:shadow-md dark:bg-background"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "flex h-8 w-8 shrink-0 items-center justify-center text-xs font-bold",
+                            soalIni.tipe === "multi_pilih"
+                              ? "rounded-lg"
+                              : "rounded-full",
+                            dipilih
+                              ? "bg-emerald-500 text-white"
+                              : "bg-emerald-100 text-emerald-700"
+                          )}
+                        >
+                          {soalIni.tipe === "benar_salah" ? i + 1 : HURUF[i]}
+                        </span>
+                        <span className="flex-1">{opt}</span>
+                        {dipilih && <CheckCircle2 className="h-5 w-5 text-emerald-500" />}
+                      </button>
+                    );
+                  })}
+                  {soalIni.tipe === "multi_pilih" && (
+                    <p className="text-xs text-muted-foreground">
+                      Boleh memilih lebih dari satu jawaban.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {soalIni.tipe === "isian" && (
+                <input
+                  autoFocus
+                  value={(jawaban[soalIni.id] as string | undefined) ?? ""}
+                  onChange={(e) => isi(e.target.value)}
+                  placeholder="Ketik jawabanmu"
+                  className="h-12 w-full rounded-xl border border-emerald-100 bg-emerald-50/50 px-4 text-sm outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+                />
+              )}
+
+              {soalIni.tipe === "esai" && (
+                <textarea
+                  autoFocus
+                  rows={6}
+                  value={(jawaban[soalIni.id] as string | undefined) ?? ""}
+                  onChange={(e) => isi(e.target.value)}
+                  placeholder="Tulis jawabanmu di sini"
+                  className="w-full rounded-xl border border-emerald-100 bg-emerald-50/50 px-4 py-3 text-sm outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+                />
+              )}
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <OriginButton
+                onClick={lanjut}
+                className="h-11 rounded-full border-transparent bg-emerald-500 px-7 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white"
+                fillClassName="bg-emerald-950 dark:bg-emerald-900"
+              >
+                {index === soal.length - 1 ? "Selesai & Kirim" : "Lanjut"}
+                <ArrowRight className="h-4 w-4" />
+              </OriginButton>
+            </div>
+          </div>
+        )}
+
+        {fase === "kirim" && (
+          <div className={cn(kartu, "text-center")}>
+            <span className="mx-auto block h-8 w-8 animate-spin rounded-full border-4 border-emerald-500 border-t-transparent" />
+            <p className="mt-4 text-sm font-medium">Mengirim dan menilai jawabanmu...</p>
+          </div>
+        )}
+
+        {fase === "gagal" && (
+          <div className={cn(kartu, "text-center")}>
+            <AlertCircle className="mx-auto h-10 w-10 text-red-500" />
+            <p className="mt-3 font-semibold">Jawabanmu belum terkirim</p>
+            <p className="mt-1 text-sm text-muted-foreground">{pesan}</p>
+            <OriginButton
+              onClick={() => void kirim(jawaban)}
+              className="mt-6 h-11 rounded-full border-transparent bg-emerald-500 px-6 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white"
+              fillClassName="bg-emerald-950 dark:bg-emerald-900"
+            >
+              Coba kirim lagi
+            </OriginButton>
+          </div>
+        )}
+
+        {/* ───────── Hasil ───────── */}
+        {fase === "selesai" && hasil && (
+          <div className={cn(kartu, "text-center")}>
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-lime-400 text-white shadow-lg">
+              <Award className="h-10 w-10" />
+            </div>
+            <p className="mt-5 text-sm text-muted-foreground">Nilaimu</p>
+            <p className="text-6xl font-extrabold tracking-tight text-emerald-600">
+              {hasil.skor}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {hasil.benar} dari {hasil.total} soal otomatis dinilai benar
+            </p>
+
+            <ul className="mt-6 grid grid-cols-5 gap-2 sm:grid-cols-8">
+              {hasil.detail.map((d, i) => (
+                <li
+                  key={d.id}
+                  title={
+                    d.benar === null
+                      ? "Menunggu penilaian guru"
+                      : d.benar
+                        ? "Benar"
+                        : "Salah"
+                  }
+                  className={cn(
+                    "flex h-10 items-center justify-center gap-1 rounded-xl text-xs font-bold",
+                    d.benar === null
+                      ? "bg-slate-100 text-slate-600"
+                      : d.benar
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-red-50 text-red-600"
+                  )}
+                >
+                  {i + 1}
+                  {d.benar === null ? (
+                    <Clock className="h-3 w-3" />
+                  ) : d.benar ? (
+                    <CheckCircle2 className="h-3 w-3" />
+                  ) : (
+                    <XCircle className="h-3 w-3" />
+                  )}
+                </li>
+              ))}
+            </ul>
+
+            {hasil.detail.some((d) => d.benar === null) && (
+              <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600">
+                Soal esai (ikon jam) akan dinilai oleh gurumu dan belum dihitung
+                dalam nilai ini.
+              </p>
+            )}
+
+            <OriginButton
+              onClick={() => router.push("/siswa")}
+              className="mt-8 h-11 rounded-full border-transparent bg-emerald-500 px-8 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white"
+              fillClassName="bg-emerald-950 dark:bg-emerald-900"
+            >
+              Kembali ke dashboard
+            </OriginButton>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
 
 
 ======================================================================
@@ -5123,6 +6213,548 @@ export {
 
 
 ======================================================================
+FILE: components/ui/siswa-dashboard.tsx
+======================================================================
+
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Award,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  GraduationCap,
+  LogOut,
+  PenLine,
+  Play,
+  TrendingUp,
+  X,
+} from "lucide-react";
+import { OriginButton } from "@/components/ui/origin-button";
+import { cn } from "@/lib/utils";
+import { getSupabase } from "@/lib/supabase";
+
+const JURUSAN = ["APHP", "TKJ", "TITL", "APAT", "ATPH"] as const;
+type Jurusan = (typeof JURUSAN)[number];
+
+type KuisSiswa = {
+  id: number;
+  judul: string;
+  jurusan: Jurusan;
+  status: "Aktif" | "Draf" | "Selesai";
+  created_at: string;
+  jumlah_soal: number;
+  total_waktu: number; // detik
+  sudah: boolean;
+  skor: number | null;
+  benar: number | null;
+  total: number | null;
+  dikerjakan_at: string | null;
+};
+
+type Profil = {
+  nama: string;
+  peran: string;
+  kelas: string | null;
+  jurusan: Jurusan | null;
+};
+
+const TABS = [
+  { id: "tersedia", label: "Kuis Tersedia", icon: ClipboardList },
+  { id: "riwayat", label: "Riwayat Nilai", icon: Award },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
+function nilaiColor(n: number) {
+  if (n >= 80) return "text-emerald-600";
+  if (n >= 70) return "text-amber-600";
+  return "text-red-600";
+}
+
+const tanggal = (iso: string) =>
+  new Date(iso).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+const field =
+  "h-11 w-full rounded-xl border border-emerald-100 bg-emerald-50/50 px-3 text-sm outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100";
+
+export default function SiswaDashboard() {
+  const router = useRouter();
+  const [ready, setReady] = useState(false);
+  const [profil, setProfil] = useState<Profil | null>(null);
+  const [kuis, setKuis] = useState<KuisSiswa[]>([]);
+  const [loadError, setLoadError] = useState("");
+
+  const [tab, setTab] = useState<TabId>("tersedia");
+  const [filter, setFilter] = useState<Jurusan | "Semua">("Semua");
+
+  // Modal profil
+  const [modal, setModal] = useState(false);
+  const [kelasInput, setKelasInput] = useState("");
+  const [jurusanInput, setJurusanInput] = useState<Jurusan | "">("");
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const muatKuis = useCallback(async () => {
+    const { data, error } = await getSupabase().rpc("kuis_untuk_siswa");
+    if (error) {
+      setLoadError(
+        "Gagal memuat kuis. Pastikan supabase/siswa.sql sudah dijalankan."
+      );
+      return;
+    }
+    setLoadError("");
+    setKuis((data ?? []) as KuisSiswa[]);
+  }, []);
+
+  // Cek login + peran siswa, lalu muat data
+  useEffect(() => {
+    let batal = false;
+    (async () => {
+      try {
+        const supabase = getSupabase();
+        const { data } = await supabase.auth.getUser();
+        if (!data.user) return router.replace("/login");
+
+        const { data: p } = await supabase
+          .from("profiles")
+          .select("nama, peran, kelas, jurusan")
+          .eq("id", data.user.id)
+          .single();
+        if (!p) {
+          await supabase.auth.signOut();
+          return router.replace("/login");
+        }
+        if (p.peran === "guru") return router.replace("/guru");
+        if (batal) return;
+        setProfil(p as Profil);
+        await muatKuis();
+        if (!batal) setReady(true);
+      } catch {
+        if (!batal) {
+          setLoadError("Tidak bisa terhubung ke server.");
+          setReady(true);
+        }
+      }
+    })();
+    return () => {
+      batal = true;
+    };
+  }, [router, muatKuis]);
+
+  const keluar = async () => {
+    await getSupabase().auth.signOut();
+    router.push("/");
+  };
+
+  const bukaModal = () => {
+    setKelasInput(profil?.kelas ?? "");
+    setJurusanInput(profil?.jurusan ?? "");
+    setFormError("");
+    setModal(true);
+  };
+
+  const simpanProfil = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!kelasInput.trim()) return setFormError("Kelas wajib diisi.");
+    if (!jurusanInput) return setFormError("Pilih jurusanmu.");
+    setSaving(true);
+    const { error } = await getSupabase().rpc("perbarui_profil", {
+      p_kelas: kelasInput.trim(),
+      p_jurusan: jurusanInput,
+    });
+    setSaving(false);
+    if (error) return setFormError("Gagal menyimpan profil. Coba lagi.");
+    setProfil((p) =>
+      p ? { ...p, kelas: kelasInput.trim(), jurusan: jurusanInput } : p
+    );
+    setModal(false);
+  };
+
+  const stat = useMemo(() => {
+    const selesai = kuis.filter((k) => k.sudah);
+    const skor = selesai.map((k) => k.skor ?? 0);
+    return {
+      belum: kuis.filter((k) => !k.sudah && k.status === "Aktif").length,
+      selesai: selesai.length,
+      rata: skor.length
+        ? Math.round(skor.reduce((a, b) => a + b, 0) / skor.length)
+        : 0,
+      terbaik: skor.length ? Math.max(...skor) : 0,
+    };
+  }, [kuis]);
+
+  const tersedia = kuis.filter(
+    (k) =>
+      !k.sudah &&
+      k.status === "Aktif" &&
+      (filter === "Semua" || k.jurusan === filter)
+  );
+  const riwayat = kuis
+    .filter((k) => k.sudah)
+    .sort(
+      (a, b) =>
+        new Date(b.dikerjakan_at ?? 0).getTime() -
+        new Date(a.dikerjakan_at ?? 0).getTime()
+    );
+
+  if (!ready) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+        Memuat dashboard...
+      </div>
+    );
+  }
+
+  const profilLengkap = Boolean(profil?.kelas && profil?.jurusan);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-background dark:to-background">
+      {/* Bar atas */}
+      <header className="sticky top-0 z-30 border-b border-emerald-100 bg-white/80 backdrop-blur dark:bg-background/80">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-lg font-bold tracking-tight"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white">
+              <GraduationCap className="h-5 w-5" />
+            </span>
+            <span className="hidden sm:inline">
+              Kuis<span className="text-emerald-600">SMK</span>
+            </span>
+          </Link>
+
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={bukaModal}
+              className="group flex min-w-0 items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-left transition hover:border-emerald-400"
+              aria-label="Ubah profil"
+            >
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">
+                  {profil?.nama}
+                </span>
+                <span className="block truncate text-[11px] text-muted-foreground">
+                  {profilLengkap
+                    ? `${profil?.kelas} · ${profil?.jurusan}`
+                    : "Lengkapi profil"}
+                </span>
+              </span>
+              <PenLine className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+            </button>
+            <button
+              type="button"
+              onClick={keluar}
+              aria-label="Keluar"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-200 text-emerald-700 transition hover:bg-red-50 hover:text-red-600"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Halo, {profil?.nama.split(" ")[0]} 👋
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Kerjakan kuis dari gurumu dan pantau nilaimu di sini.
+          </p>
+        </div>
+
+        {loadError && (
+          <p
+            role="alert"
+            className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {loadError}
+          </p>
+        )}
+
+        {!profilLengkap && (
+          <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-amber-800">
+              Lengkapi kelas dan jurusanmu supaya guru bisa mengenali kamu di
+              daftar siswa.
+            </p>
+            <button
+              type="button"
+              onClick={bukaModal}
+              className="h-10 shrink-0 rounded-full bg-amber-500 px-5 text-sm font-semibold text-white transition hover:bg-amber-600"
+            >
+              Lengkapi sekarang
+            </button>
+          </div>
+        )}
+
+        {/* Statistik */}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[
+            { label: "Perlu Dikerjakan", value: stat.belum, icon: ClipboardList },
+            { label: "Kuis Selesai", value: stat.selesai, icon: CheckCircle2 },
+            { label: "Rata-rata Nilai", value: stat.rata, icon: TrendingUp },
+            { label: "Nilai Terbaik", value: stat.terbaik, icon: Award },
+          ].map((c) => (
+            <div
+              key={c.label}
+              className="group rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:shadow-emerald-100 sm:p-5 dark:bg-card"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground sm:text-sm">
+                  {c.label}
+                </p>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 transition group-hover:rotate-6">
+                  <c.icon className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-3 text-3xl font-bold">{c.value}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Tab */}
+        <nav aria-label="Menu dashboard" className="flex gap-2">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              aria-current={tab === t.id ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition",
+                tab === t.id
+                  ? "bg-emerald-500 text-white shadow-md shadow-emerald-200"
+                  : "bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50"
+              )}
+            >
+              <t.icon className="h-4 w-4" />
+              {t.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* ───────── Kuis tersedia ───────── */}
+        {tab === "tersedia" && (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {(["Semua", ...JURUSAN] as const).map((j) => (
+                <button
+                  key={j}
+                  type="button"
+                  onClick={() => setFilter(j)}
+                  aria-pressed={filter === j}
+                  className={cn(
+                    "rounded-full px-4 py-1.5 text-sm font-medium transition",
+                    filter === j
+                      ? "bg-emerald-500 text-white"
+                      : "bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50"
+                  )}
+                >
+                  {j}
+                </button>
+              ))}
+            </div>
+
+            {tersedia.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-emerald-200 p-10 text-center text-sm text-muted-foreground">
+                Belum ada kuis yang perlu dikerjakan.
+              </p>
+            ) : (
+              <ul className="grid gap-4 md:grid-cols-2">
+                {tersedia.map((k) => (
+                  <li
+                    key={k.id}
+                    className="group flex flex-col rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:shadow-emerald-100 dark:bg-card"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold tracking-widest text-emerald-600">
+                          {k.jurusan}
+                        </p>
+                        <h3 className="mt-0.5 font-semibold leading-snug">
+                          {k.judul}
+                        </h3>
+                      </div>
+                      {profil?.jurusan === k.jurusan && (
+                        <span className="shrink-0 rounded-full bg-lime-100 px-3 py-1 text-xs font-semibold text-lime-700">
+                          Jurusanmu
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-4 flex items-center gap-4 text-sm text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <ClipboardList className="h-4 w-4" />
+                        {k.jumlah_soal} soal
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-4 w-4" />±{" "}
+                        {Math.max(1, Math.ceil(k.total_waktu / 60))} menit
+                      </span>
+                    </div>
+
+                    <div className="mt-5 flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">
+                        {tanggal(k.created_at)}
+                      </span>
+                      <OriginButton
+                        onClick={() => router.push(`/siswa/kuis/${k.id}`)}
+                        className="h-10 rounded-full border-transparent bg-emerald-500 px-5 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white"
+                        fillClassName="bg-emerald-950 dark:bg-emerald-900"
+                      >
+                        <Play className="h-4 w-4" />
+                        Mulai Kuis
+                      </OriginButton>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+
+        {/* ───────── Riwayat nilai ───────── */}
+        {tab === "riwayat" &&
+          (riwayat.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-emerald-200 p-10 text-center text-sm text-muted-foreground">
+              Kamu belum mengerjakan kuis apa pun.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {riwayat.map((k) => (
+                <li
+                  key={k.id}
+                  className="flex items-center gap-4 rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm dark:bg-card"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold tracking-widest text-emerald-600">
+                      {k.jurusan}
+                    </p>
+                    <h3 className="truncate font-semibold">{k.judul}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {k.benar}/{k.total} benar
+                      {k.dikerjakan_at && ` · ${tanggal(k.dikerjakan_at)}`}
+                    </p>
+                  </div>
+                  <span
+                    className={cn("text-3xl font-bold", nilaiColor(k.skor ?? 0))}
+                  >
+                    {k.skor}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ))}
+      </main>
+
+      {/* Modal profil */}
+      {modal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setModal(false)}
+        >
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-label="Profil siswa"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={simpanProfil}
+            noValidate
+            className="w-full max-w-md rounded-3xl border border-emerald-100 bg-white p-6 shadow-2xl dark:bg-card"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold">Profil siswa</h2>
+              <button
+                type="button"
+                onClick={() => setModal(false)}
+                aria-label="Tutup"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-emerald-50 hover:text-emerald-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <label className="mt-5 block text-sm">
+              <span className="mb-1.5 block font-medium">Kelas</span>
+              <input
+                autoFocus
+                value={kelasInput}
+                onChange={(e) => {
+                  setKelasInput(e.target.value);
+                  setFormError("");
+                }}
+                placeholder="Contoh: XI TKJ 1"
+                className={field}
+              />
+            </label>
+
+            <div className="mt-4 text-sm">
+              <span className="mb-1.5 block font-medium">Jurusan</span>
+              <div className="flex flex-wrap gap-2">
+                {JURUSAN.map((j) => (
+                  <button
+                    key={j}
+                    type="button"
+                    onClick={() => {
+                      setJurusanInput(j);
+                      setFormError("");
+                    }}
+                    aria-pressed={jurusanInput === j}
+                    className={cn(
+                      "rounded-full px-4 py-1.5 text-sm font-medium transition",
+                      jurusanInput === j
+                        ? "bg-emerald-500 text-white"
+                        : "bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50"
+                    )}
+                  >
+                    {j}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {formError && (
+              <p role="alert" className="mt-3 text-sm text-red-600">
+                {formError}
+              </p>
+            )}
+
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setModal(false)}
+                className="h-10 rounded-full px-5 text-sm font-medium text-muted-foreground transition hover:bg-emerald-50"
+              >
+                Batal
+              </button>
+              <OriginButton
+                type="submit"
+                loading={saving}
+                className="h-10 rounded-full border-transparent bg-emerald-500 px-6 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white"
+                fillClassName="bg-emerald-950 dark:bg-emerald-900"
+              >
+                Simpan
+              </OriginButton>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+======================================================================
 FILE: components/ui/tilted-grid-hero.tsx
 ======================================================================
 
@@ -5560,6 +7192,148 @@ FILE: components.json
 
 
 ======================================================================
+FILE: lib/konten.ts
+======================================================================
+
+﻿import { useEffect, useState } from "react";
+import {
+  BookOpen,
+  Building2,
+  Fish,
+  Landmark,
+  Monitor,
+  Sprout,
+  Trophy,
+  Users,
+  Wifi,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+import { getSupabase } from "@/lib/supabase";
+
+// Pilihan ikon fasilitas (nama disimpan di database)
+export const IKON: Record<string, LucideIcon> = {
+  Monitor,
+  Wifi,
+  Sprout,
+  BookOpen,
+  Landmark,
+  Trophy,
+  Fish,
+  Zap,
+  Users,
+  Building2,
+};
+
+export type Fasilitas = {
+  id: number;
+  judul: string;
+  deskripsi: string;
+  ikon: string;
+  gambar: string | null;
+  urutan: number;
+};
+
+export type Jurusan = {
+  id: number;
+  kode: string;
+  nama: string;
+  warna_dari: string;
+  warna_ke: string;
+  urutan: number;
+};
+
+export type Situs = {
+  nama_kepsek: string;
+  foto_kepsek: string | null;
+  sambutan: string;
+  tahun_ajaran: string;
+  link_daftar: string;
+  alamat: string;
+  telepon: string;
+  email: string;
+  jam_layanan: string;
+};
+
+export type Konten = {
+  fasilitas: Fasilitas[];
+  jurusan: Jurusan[];
+  situs: Situs;
+};
+
+// Isi bawaan: dipakai sebelum data database selesai dimuat atau jika gagal dimuat
+export const DEFAULT: Konten = {
+  fasilitas: [
+    { id: 1, judul: "Laboratorium Komputer", deskripsi: "Ruang praktik jurusan TKJ dengan perangkat komputer untuk pembelajaran berbasis proyek.", ikon: "Monitor", gambar: null, urutan: 1 },
+    { id: 2, judul: "Jaringan & Internet", deskripsi: "Akses internet untuk menunjang pembelajaran dan praktik jaringan.", ikon: "Wifi", gambar: null, urutan: 2 },
+    { id: 3, judul: "Lahan Praktik Pertanian", deskripsi: "Area praktik langsung bagi siswa untuk belajar budidaya dan agribisnis.", ikon: "Sprout", gambar: null, urutan: 3 },
+    { id: 4, judul: "Perpustakaan", deskripsi: "Ruang baca yang nyaman dengan koleksi buku pelajaran dan referensi.", ikon: "BookOpen", gambar: null, urutan: 4 },
+    { id: 5, judul: "Sarana Ibadah", deskripsi: "Tempat ibadah untuk mendukung pembinaan karakter dan akhlak siswa.", ikon: "Landmark", gambar: null, urutan: 5 },
+    { id: 6, judul: "Sarana Olahraga", deskripsi: "Lapangan dan fasilitas olahraga untuk kegiatan jasmani dan ekstrakurikuler.", ikon: "Trophy", gambar: null, urutan: 6 },
+  ],
+  jurusan: [
+    { id: 1, kode: "APHP", nama: "Agribisnis Pengolahan Hasil Pertanian", warna_dari: "#10b981", warna_ke: "#047857", urutan: 1 },
+    { id: 2, kode: "TKJ", nama: "Teknik Komputer dan Jaringan", warna_dari: "#14b8a6", warna_ke: "#0f766e", urutan: 2 },
+    { id: 3, kode: "TITL", nama: "Teknik Instalasi Tenaga Listrik", warna_dari: "#f59e0b", warna_ke: "#b45309", urutan: 3 },
+    { id: 4, kode: "APAT", nama: "Agribisnis Perikanan Air Tawar", warna_dari: "#0ea5e9", warna_ke: "#1d4ed8", urutan: 4 },
+  ],
+  situs: {
+    nama_kepsek: "[Nama Kepala Sekolah]",
+    foto_kepsek: null,
+    sambutan:
+      "Assalamu'alaikum warahmatullahi wabarakatuh. Selamat datang di website resmi SMKN Pertanian 1 Sukaraja. Kami bersyukur dapat menyapa Anda melalui laman ini sebagai wadah informasi dan perkenalan sekolah kami.\n\nMelalui Kurikulum Merdeka, kami membekali peserta didik dengan keterampilan di bidang pertanian dan teknologi, serta karakter yang kuat melalui nilai-nilai Pancawaluya. Kami ingin lulusan yang cageur, bageur, bener, pinter, dan singer: siap bekerja, berwirausaha, maupun melanjutkan pendidikan.\n\nTerima kasih kepada seluruh guru, tenaga kependidikan, orang tua, dan mitra yang terus mendukung kemajuan sekolah. Mari kita tumbuh bersama untuk mencetak generasi yang unggul dan berakhlak.",
+    tahun_ajaran: "2027/2028",
+    link_daftar: "#",
+    alamat: "[isi alamat lengkap sekolah]",
+    telepon: "[isi nomor telepon]",
+    email: "[isi email sekolah]",
+    jam_layanan: "Senin – Jumat, 07.00 – 15.00 WIB",
+  },
+};
+
+let cache: Promise<Konten> | null = null;
+
+// Satu kali ambil data untuk semua section (hasilnya dipakai bersama)
+export function muatKonten(): Promise<Konten> {
+  if (!cache) {
+    cache = (async () => {
+      try {
+        const sb = getSupabase();
+        const [f, j, s] = await Promise.all([
+          sb.from("fasilitas").select("*").order("urutan").order("id"),
+          sb.from("jurusan_landing").select("*").order("urutan").order("id"),
+          sb.from("situs").select("*").eq("id", 1).maybeSingle(),
+        ]);
+        return {
+          fasilitas: f.error || !f.data ? DEFAULT.fasilitas : (f.data as Fasilitas[]),
+          jurusan: j.error || !j.data ? DEFAULT.jurusan : (j.data as Jurusan[]),
+          situs: s.error || !s.data ? DEFAULT.situs : (s.data as Situs),
+        };
+      } catch {
+        return DEFAULT;
+      }
+    })();
+  }
+  return cache;
+}
+
+export function useKonten(): Konten {
+  const [konten, setKonten] = useState<Konten>(DEFAULT);
+  useEffect(() => {
+    let batal = false;
+    muatKonten().then((d) => {
+      if (!batal) setKonten(d);
+    });
+    return () => {
+      batal = true;
+    };
+  }, []);
+  return konten;
+}
+
+
+
+======================================================================
 FILE: lib/supabase.ts
 ======================================================================
 
@@ -5991,5 +7765,5 @@ FILE: tsconfig.json
 
 ======================================================================
 EXPORT SUMMARY
-Files included: 41
+Files included: 52
 Large files skipped: 0

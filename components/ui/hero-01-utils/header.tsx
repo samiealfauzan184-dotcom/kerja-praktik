@@ -34,18 +34,11 @@ function goTo(href: string) {
   window.history.replaceState(null, "", href);
 }
 
-const navBtn =
-  "h-10 rounded-none border-2 border-transparent bg-transparent px-4 text-sm font-extrabold uppercase tracking-wide text-black dark:border-transparent dark:bg-transparent dark:text-black";
-const btnLogin =
-  "rounded-none border-2 border-black bg-white text-sm font-extrabold uppercase tracking-wide text-black shadow-[3px_3px_0_0_#000] dark:border-black dark:bg-white dark:text-black";
-const btnDaftar =
-  "rounded-none border-2 border-black bg-lime-300 text-sm font-extrabold uppercase tracking-wide text-black shadow-[3px_3px_0_0_#000] dark:border-black dark:bg-lime-300 dark:text-black";
-
 export default function Header({ navigationData }: HeaderProps) {
   const router = useRouter();
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b-4 border-black bg-white">
+    <header className="sticky top-0 z-40 w-full border-b border-emerald-100 bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-24 sm:px-6">
         <a
           href="#"
@@ -53,7 +46,7 @@ export default function Header({ navigationData }: HeaderProps) {
             e.preventDefault();
             goTo("#");
           }}
-          className="flex min-w-0 items-center gap-2.5 sm:gap-4"
+          className="flex min-w-0 items-center gap-2.5 text-sm font-bold tracking-tight sm:gap-4 sm:text-base"
         >
           <Image
             src="/logo-smkn-1-sukaraja.jpg"
@@ -63,9 +56,9 @@ export default function Header({ navigationData }: HeaderProps) {
             className="h-12 w-12 shrink-0 bg-transparent object-contain mix-blend-multiply sm:h-20 sm:w-20"
             priority
           />
-          <span className="max-w-[155px] text-sm font-black uppercase leading-tight tracking-tight text-black sm:max-w-none sm:text-lg">
+          <span className="max-w-[155px] leading-tight text-emerald-950 sm:max-w-none">
             SMKN Pertanian 1 Sukaraja
-            <span className="mt-1 block w-fit bg-black px-1.5 py-0.5 text-[10px] font-bold tracking-widest text-lime-300 sm:text-xs">
+            <span className="mt-0.5 block text-[10px] font-medium tracking-wide text-emerald-700 sm:text-xs">
               KABUPATEN SUKABUMI
             </span>
           </span>
@@ -77,8 +70,7 @@ export default function Header({ navigationData }: HeaderProps) {
             <OriginButton
               key={item.title}
               aria-current={item.isActive ? "page" : undefined}
-              className={`${navBtn} ${item.isActive ? "border-black bg-lime-300" : ""}`}
-              fillClassName="bg-black"
+              className="h-10 rounded-full border-transparent bg-transparent px-5 text-sm text-foreground dark:border-transparent dark:bg-transparent dark:text-foreground"
               onClick={() => goTo(item.href)}
             >
               {item.title}
@@ -88,15 +80,14 @@ export default function Header({ navigationData }: HeaderProps) {
 
         <div className="flex items-center gap-2">
           <OriginButton
-            className={`hidden h-10 px-5 sm:inline-flex ${btnLogin}`}
-            fillClassName="bg-black"
+            className="hidden h-10 rounded-full px-5 text-sm sm:inline-flex"
             onClick={() => router.push("/login")}
           >
             Login
           </OriginButton>
           <OriginButton
-            className={`hidden h-10 px-5 sm:inline-flex ${btnDaftar}`}
-            fillClassName="bg-black"
+            className="hidden h-10 rounded-full border-transparent bg-emerald-500 px-5 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white sm:inline-flex"
+            fillClassName="bg-emerald-950 dark:bg-emerald-900"
             onClick={() => router.push("/daftar")}
           >
             Buat Akun
@@ -107,40 +98,38 @@ export default function Header({ navigationData }: HeaderProps) {
               <Button
                 variant="outline"
                 size="icon"
-                className="touch-manipulation rounded-none border-2 border-black bg-lime-300 text-black shadow-[3px_3px_0_0_#000] hover:bg-lime-400 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none md:hidden"
+                className="touch-manipulation active:scale-95 md:hidden"
               >
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Buka menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="border-l-4 border-black bg-white">
+            <SheetContent side="right">
               <SheetHeader>
-                <SheetTitle className="font-black uppercase tracking-wide">Menu</SheetTitle>
+                <SheetTitle>Menu</SheetTitle>
               </SheetHeader>
               <nav className="mt-6 flex flex-col gap-2 px-4">
                 {navigationData.map((item) => (
                   <OriginButton
                     key={item.title}
                     aria-current={item.isActive ? "page" : undefined}
-                    className={`${navBtn} h-12 w-full justify-start border-black`}
-                    fillClassName="bg-black"
+                    className="h-11 w-full justify-start rounded-full border-transparent bg-transparent px-5 text-sm text-foreground dark:border-transparent dark:bg-transparent dark:text-foreground"
                     onClick={() => goTo(item.href)}
                   >
                     {item.title}
                   </OriginButton>
                 ))}
               </nav>
-              <div className="mt-6 flex flex-col gap-3 px-4">
+              <div className="mt-6 flex flex-col gap-2 px-4">
                 <OriginButton
-                  className={`h-12 w-full ${btnLogin}`}
-                  fillClassName="bg-black"
+                  className="h-11 w-full rounded-full text-sm"
                   onClick={() => router.push("/login")}
                 >
                   Login
                 </OriginButton>
                 <OriginButton
-                  className={`h-12 w-full ${btnDaftar}`}
-                  fillClassName="bg-black"
+                  className="h-11 w-full rounded-full border-transparent bg-emerald-500 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white"
+                  fillClassName="bg-emerald-950 dark:bg-emerald-900"
                   onClick={() => router.push("/daftar")}
                 >
                   Buat Akun
