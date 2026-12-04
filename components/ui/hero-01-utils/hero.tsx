@@ -6,9 +6,11 @@ import {
   ArrowRight,
   Award,
   CheckCircle2,
+  Fish,
   Leaf,
   RotateCcw,
   Sparkles,
+  Sprout,
   Terminal,
   XCircle,
   Zap,
@@ -31,16 +33,52 @@ const soal = [
     answer: 1,
   },
   {
+    jurusan: "TITL",
+    q: "Satuan untuk hambatan listrik adalah...",
+    options: ["Volt", "Ampere", "Ohm", "Watt"],
+    answer: 2,
+  },
+  {
+    jurusan: "ATPH",
+    q: "Tanaman berikut yang termasuk tanaman pangan sumber karbohidrat adalah...",
+    options: ["Padi", "Cabai", "Bayam", "Tomat"],
+    answer: 0,
+  },
+  {
+    jurusan: "APAT",
+    q: "Ikan air tawar yang banyak dibudidayakan di kolam adalah...",
+    options: ["Tuna", "Kakap", "Tongkol", "Lele"],
+    answer: 3,
+  },
+  {
     jurusan: "TKJ",
     q: "Alamat IP versi 4 (IPv4) terdiri dari berapa bit?",
     options: ["8 bit", "16 bit", "32 bit", "64 bit"],
     answer: 2,
   },
   {
+    jurusan: "TITL",
+    q: "Komponen pengaman instalasi listrik yang memutus arus saat terjadi hubungan singkat adalah...",
+    options: ["Stop kontak", "MCB", "Fitting", "Saklar"],
+    answer: 1,
+  },
+  {
     jurusan: "APHP",
     q: "Pengawetan makanan dengan cara mengurangi kadar air disebut...",
     options: ["Perendaman", "Pembekuan", "Pencucian", "Pengeringan"],
     answer: 3,
+  },
+  {
+    jurusan: "ATPH",
+    q: "Perbanyakan tanaman dengan menempelkan mata tunas ke batang bawah disebut...",
+    options: ["Penyiraman", "Penyiangan", "Okulasi", "Pemangkasan"],
+    answer: 2,
+  },
+  {
+    jurusan: "APAT",
+    q: "Alat yang digunakan untuk mengukur tingkat keasaman air kolam adalah...",
+    options: ["Termometer", "pH meter", "Barometer", "Higrometer"],
+    answer: 1,
   },
 ];
 
@@ -95,17 +133,15 @@ export default function HeroSection() {
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-28">
         {/* Teks */}
         <div className="text-center lg:text-left">
-          <div className="mx-auto flex w-fit max-w-full items-center gap-3 rounded-2xl border border-emerald-100 bg-white/95 p-2 pr-4 text-left shadow-sm lg:mx-0">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-emerald-100">
-              <Image
-                src="/logo-smkn-1-sukaraja.jpg"
-                alt="Lambang SMKN Pertanian 1 Sukaraja"
-                width={96}
-                height={96}
-                className="h-full w-full object-contain"
-                priority
-              />
-            </span>
+          <div className="mx-auto flex w-fit max-w-full items-center gap-3 rounded-2xl bg-white/95 p-2 pr-4 text-left shadow-sm sm:gap-4 lg:mx-0">
+            <Image
+              src="/logo-smkn-1-sukaraja.jpg"
+              alt="Lambang SMKN Pertanian 1 Sukaraja"
+              width={96}
+              height={96}
+              className="h-16 w-16 shrink-0 object-contain sm:h-20 sm:w-20"
+              priority
+            />
             <span className="min-w-0">
               <span className="block text-xs font-bold leading-snug text-emerald-950 sm:text-sm">
                 SMKN Pertanian 1 Sukaraja
@@ -158,9 +194,11 @@ export default function HeroSection() {
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
             {[
-              { icon: Zap, text: "Skor langsung" },
               { icon: Leaf, text: "Jurusan APHP" },
               { icon: Terminal, text: "Jurusan TKJ" },
+              { icon: Zap, text: "Jurusan TITL" },
+              { icon: Sprout, text: "Jurusan ATPH" },
+              { icon: Fish, text: "Jurusan APAT" },
             ].map((c) => (
               <span
                 key={c.text}

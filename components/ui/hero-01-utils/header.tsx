@@ -39,25 +39,23 @@ export default function Header({ navigationData }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-emerald-100 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex h-24 max-w-7xl items-center justify-between px-4 sm:px-6">
         <a
           href="#"
           onClick={(e) => {
             e.preventDefault();
             goTo("#");
           }}
-          className="flex min-w-0 items-center gap-2.5 text-sm font-bold tracking-tight sm:text-base"
+          className="flex min-w-0 items-center gap-3 text-sm font-bold tracking-tight sm:gap-4 sm:text-base"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-100 bg-white shadow-sm">
-            <Image
-              src="/logo-smkn-1-sukaraja.jpg"
-              alt=""
-              width={44}
-              height={44}
-              className="h-full w-full object-contain"
-              priority
-            />
-          </span>
+          <Image
+            src="/logo-smkn-1-sukaraja.jpg"
+            alt="Lambang SMKN Pertanian 1 Sukaraja"
+            width={96}
+            height={96}
+            className="h-16 w-16 shrink-0 bg-transparent object-contain mix-blend-multiply sm:h-20 sm:w-20"
+            priority
+          />
           <span className="max-w-[155px] leading-tight text-emerald-950 sm:max-w-none">
             SMKN Pertanian 1 Sukaraja
             <span className="mt-0.5 block text-[10px] font-medium tracking-wide text-emerald-700 sm:text-xs">
