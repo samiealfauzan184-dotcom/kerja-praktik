@@ -280,25 +280,34 @@ export default function AuthCard({
         return;
       }
 
-      const { data: profil } = await supabase
+            const { data: profil } = await supabase
         .from("profiles")
-        .select("peran")
+        .select("peran, is_admin")
         .eq("id", data.user.id)
         .single();
 
+      // Admin -> dashboard admin
+      if (profil?.is_admin) {
+        router.push("/admin");
+        return;
+      }
+
+      // Guru biasa -> dashboard guru
       if (profil?.peran === "guru") {
         router.push("/guru");
         return;
       }
-      if (role === "guru") {
+
+      // Siswa yang mencoba masuk lewat halaman login guru
+      if ((role as Role) === "guru") {
         await supabase.auth.signOut();
         setStatus({ type: "error", text: "Akun ini bukan akun guru." });
         return;
       }
-      setStatus({
-        type: "success",
-        text: "Berhasil masuk. Dashboard siswa belum tersedia.",
-      });
+
+      // Siswa -> dashboard siswa
+      router.push("/siswa");
+      return;
     } catch {
       setStatus({
         type: "error",

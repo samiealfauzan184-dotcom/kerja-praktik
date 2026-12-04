@@ -126,7 +126,7 @@ export default function GuruDashboard() {
 
         const { data: profil } = await supabase
           .from("profiles")
-          .select("nama, peran")
+          .select("nama, peran, is_admin")
           .eq("id", data.user.id)
           .single();
         if (profil?.peran !== "guru") {

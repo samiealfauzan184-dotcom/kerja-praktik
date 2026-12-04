@@ -1,5 +1,5 @@
 PROJECT SOURCE CODE AND DATABASE
-ROOT: my-app
+ROOT: kerja-praktik
 
 
 ======================================================================
