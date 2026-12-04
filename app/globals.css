@@ -93,3 +93,9 @@
 }
 
 
+
+/* Gaya tegas */
+::selection {
+  background: #bef264;
+  color: #000;
+}

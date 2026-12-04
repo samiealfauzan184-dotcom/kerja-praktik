@@ -1,70 +1,20 @@
 ﻿"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  Landmark,
-  Monitor,
-  Pause,
-  Play,
-  Sprout,
-  Trophy,
-  Wifi,
-} from "lucide-react";
-
-// Sesuaikan daftar ini dengan fasilitas yang benar-benar ada.
-// Isi `image` dengan path foto, misalnya "/fasilitas/lab-tkj.jpg"
-const fasilitas = [
-  {
-    icon: Monitor,
-    title: "Laboratorium Komputer",
-    desc: "Ruang praktik jurusan TKJ dengan perangkat komputer untuk pembelajaran berbasis proyek.",
-    image: "",
-  },
-  {
-    icon: Wifi,
-    title: "Jaringan & Internet",
-    desc: "Akses internet untuk menunjang pembelajaran dan praktik jaringan.",
-    image: "",
-  },
-  {
-    icon: Sprout,
-    title: "Lahan Praktik Pertanian",
-    desc: "Area praktik langsung bagi siswa untuk belajar budidaya dan agribisnis.",
-    image: "",
-  },
-  {
-    icon: BookOpen,
-    title: "Perpustakaan",
-    desc: "Ruang baca yang nyaman dengan koleksi buku pelajaran dan referensi.",
-    image: "",
-  },
-  {
-    icon: Landmark,
-    title: "Sarana Ibadah",
-    desc: "Tempat ibadah untuk mendukung pembinaan karakter dan akhlak siswa.",
-    image: "",
-  },
-  {
-    icon: Trophy,
-    title: "Sarana Olahraga",
-    desc: "Lapangan dan fasilitas olahraga untuk kegiatan jasmani dan ekstrakurikuler.",
-    image: "",
-  },
-];
+import { ChevronLeft, ChevronRight, Monitor, Pause, Play } from "lucide-react";
+import { IKON, useKonten } from "@/lib/konten";
 
 const AUTOPLAY_MS = 4500;
 
 export default function Fasilitas() {
+  const { fasilitas: daftar } = useKonten();
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  const total = fasilitas.length;
+  const total = daftar.length;
 
   const scrollToIndex = useCallback((index: number) => {
     const track = trackRef.current;
@@ -76,8 +26,7 @@ export default function Fasilitas() {
   const next = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
-    const atEnd =
-      track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+    const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
     scrollToIndex(atEnd ? 0 : Math.min(active + 1, total - 1));
   }, [active, scrollToIndex, total]);
 
@@ -85,7 +34,6 @@ export default function Fasilitas() {
     scrollToIndex(active === 0 ? total - 1 : active - 1);
   }, [active, scrollToIndex, total]);
 
-  // Sinkronkan indikator dengan posisi scroll (swipe / drag / tombol)
   const handleScroll = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
@@ -106,7 +54,6 @@ export default function Fasilitas() {
     setActive(nearest);
   }, [total]);
 
-  // Hormati preferensi "reduce motion"
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(mq.matches);
@@ -115,46 +62,47 @@ export default function Fasilitas() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // Autoplay (berhenti saat di-hover / dijeda / reduce motion)
   useEffect(() => {
-    if (!playing || hovered || reducedMotion) return;
+    if (!playing || hovered || reducedMotion || total === 0) return;
     const id = setTimeout(next, AUTOPLAY_MS);
     return () => clearTimeout(id);
-  }, [playing, hovered, reducedMotion, active, next]);
+  }, [playing, hovered, reducedMotion, active, next, total]);
 
   const autoplayOn = playing && !hovered && !reducedMotion;
+
+  if (total === 0) return null;
+
+  const kontrol =
+    "flex h-12 w-12 touch-manipulation items-center justify-center border-2 border-black shadow-[3px_3px_0_0_#000] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black active:translate-x-[2px] active:translate-y-[2px] active:shadow-none";
 
   return (
     <section
       id="fasilitas"
-      className="relative scroll-mt-16 overflow-hidden bg-emerald-50/60 py-20 lg:py-28 dark:bg-emerald-950/10"
+      className="relative scroll-mt-20 overflow-hidden border-b-4 border-black bg-lime-300 py-20 text-black sm:scroll-mt-24 lg:py-28"
     >
-      <div className="pointer-events-none absolute right-0 top-0 h-80 w-80 translate-x-1/3 -translate-y-1/3 rounded-full bg-emerald-200/50 blur-3xl" />
-      <div className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-lime-200/40 blur-3xl" />
-
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col items-center gap-6 text-center md:flex-row md:items-end md:justify-between md:text-left">
           <div className="max-w-2xl">
-            <span className="inline-block rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-xs font-semibold text-emerald-700">
+            <span className="inline-block bg-black px-4 py-1.5 text-xs font-black uppercase tracking-widest text-lime-300">
               Fasilitas Sekolah
             </span>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+            <h2 className="mt-4 text-4xl font-black uppercase leading-[0.95] tracking-tighter sm:text-6xl">
               Lingkungan Belajar yang{" "}
-              <span className="text-emerald-600">Mendukung</span>
+              <span className="inline-block -rotate-1 bg-black px-2 text-lime-300">Mendukung</span>
             </h2>
-            <p className="mt-4 text-muted-foreground">
+            <p className="mt-5 font-medium text-black/80">
               Sarana dan prasarana yang kami siapkan agar setiap siswa dapat
               belajar, berpraktik, dan berkembang dengan optimal.
             </p>
           </div>
 
           {/* Kontrol */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setPlaying((p) => !p)}
               aria-label={playing ? "Jeda otomatis geser" : "Putar otomatis geser"}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className={`${kontrol} bg-white hover:bg-emerald-400`}
             >
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </button>
@@ -162,7 +110,7 @@ export default function Fasilitas() {
               type="button"
               onClick={prev}
               aria-label="Fasilitas sebelumnya"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 transition hover:bg-emerald-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className={`${kontrol} bg-white hover:bg-emerald-400`}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -170,7 +118,7 @@ export default function Fasilitas() {
               type="button"
               onClick={next}
               aria-label="Fasilitas berikutnya"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500 text-white shadow-md shadow-emerald-200 transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+              className={`${kontrol} bg-black text-lime-300 hover:bg-emerald-900`}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -196,45 +144,46 @@ export default function Fasilitas() {
             ref={trackRef}
             onScroll={handleScroll}
             tabIndex={0}
-            className="relative flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-8 pt-2 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="relative flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth px-1 pb-10 pt-2 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {fasilitas.map((f, i) => {
+            {daftar.map((f, i) => {
               const isActive = i === active;
+              const Icon = IKON[f.ikon] ?? Monitor;
               return (
                 <article
-                  key={f.title}
+                  key={f.id}
                   aria-roledescription="slide"
                   aria-label={`${i + 1} dari ${total}`}
-                  className={`group w-[85%] shrink-0 snap-start overflow-hidden rounded-3xl border bg-white shadow-sm transition duration-500 sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] dark:bg-card ${
+                  className={`group w-[85%] shrink-0 snap-start overflow-hidden border-4 border-black bg-white transition duration-300 sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] ${
                     isActive
-                      ? "border-emerald-300 shadow-xl shadow-emerald-100"
-                      : "border-emerald-100 opacity-90"
-                  } hover:-translate-y-2 hover:shadow-xl hover:shadow-emerald-100`}
+                      ? "shadow-[8px_8px_0_0_#000]"
+                      : "shadow-[4px_4px_0_0_#000] opacity-90"
+                  } hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[10px_10px_0_0_#000]`}
                 >
-                  <div className="relative h-56 overflow-hidden bg-gradient-to-br from-emerald-200 via-emerald-300 to-green-400">
-                    {f.image ? (
+                  <div className="relative h-56 overflow-hidden border-b-4 border-black bg-emerald-500">
+                    {f.gambar ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={f.image}
-                        alt={f.title}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                        src={f.gambar}
+                        alt={f.judul}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <f.icon className="absolute -bottom-6 -right-6 h-44 w-44 text-white/30 transition duration-500 group-hover:rotate-6 group-hover:scale-110" />
+                      <Icon className="absolute -bottom-6 -right-6 h-44 w-44 text-black/25 transition duration-500 group-hover:rotate-6" />
                     )}
 
-                    <div className="absolute left-4 top-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-md">
-                      <f.icon className="h-6 w-6" />
+                    <div className="absolute left-4 top-4 flex h-12 w-12 items-center justify-center border-2 border-black bg-lime-300">
+                      <Icon className="h-6 w-6" />
                     </div>
 
-                    <span className="absolute bottom-4 left-4 rounded-full bg-black/25 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
+                    <span className="absolute bottom-4 left-4 bg-black px-3 py-1 text-xs font-black text-lime-300">
                       {String(i + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
                     </span>
                   </div>
 
                   <div className="p-6">
-                    <h3 className="text-lg font-semibold">{f.title}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">{f.desc}</p>
+                    <h3 className="text-xl font-black uppercase leading-tight">{f.judul}</h3>
+                    <p className="mt-2 text-sm font-medium text-black/75">{f.deskripsi}</p>
                   </div>
                 </article>
               );
@@ -244,28 +193,25 @@ export default function Fasilitas() {
           {/* Indikator */}
           <div className="mt-2 flex flex-col items-center gap-4">
             <div className="flex items-center gap-2" role="tablist" aria-label="Pilih slide">
-              {fasilitas.map((f, i) => (
+              {daftar.map((f, i) => (
                 <button
-                  key={f.title}
+                  key={f.id}
                   type="button"
                   role="tab"
                   aria-selected={i === active}
-                  aria-label={`Ke ${f.title}`}
+                  aria-label={`Ke ${f.judul}`}
                   onClick={() => scrollToIndex(i)}
-                  className={`h-2.5 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                    i === active
-                      ? "w-8 bg-emerald-500"
-                      : "w-2.5 bg-emerald-200 hover:bg-emerald-300"
+                  className={`h-3 border-2 border-black transition-all duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black ${
+                    i === active ? "w-10 bg-black" : "w-3 bg-white hover:bg-emerald-400"
                   }`}
                 />
               ))}
             </div>
 
-            {/* Progress autoplay */}
-            <div className="h-1 w-40 overflow-hidden rounded-full bg-emerald-100">
+            <div className="h-2 w-40 overflow-hidden border-2 border-black bg-white">
               <div
                 key={`${active}-${autoplayOn}`}
-                className="h-full rounded-full bg-emerald-500"
+                className="h-full bg-black"
                 style={
                   autoplayOn
                     ? { animation: `fasilitas-progress ${AUTOPLAY_MS}ms linear forwards` }

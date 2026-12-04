@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -310,7 +310,7 @@ export default function AuthCard({
   };
 
   return (
-    <main className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-gradient-to-b from-emerald-50 via-white to-emerald-50 px-4 py-16 dark:from-emerald-950 dark:via-background dark:to-emerald-950">
+    <main className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-gradient-to-b from-emerald-50 via-white to-emerald-50 px-4 py-16 dark:from-emerald-950 dark:via-background dark:to-emerald-950">
       {/* Dekorasi latar */}
       <div
         className="pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"

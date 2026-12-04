@@ -276,7 +276,7 @@ export default function KuisBuilder() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
         Memuat...
       </div>
     );
@@ -286,7 +286,7 @@ export default function KuisBuilder() {
     "w-full rounded-xl border border-emerald-100 bg-emerald-50/50 px-3 text-sm outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100";
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-background dark:to-background">
+    <div className="flex min-h-dvh flex-col bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-background dark:to-background">
       {/* Bar atas */}
       <header className="sticky top-0 z-30 border-b border-emerald-100 bg-white/85 backdrop-blur dark:bg-background/80">
         <div className="flex items-center gap-3 px-4 py-3 sm:px-8">

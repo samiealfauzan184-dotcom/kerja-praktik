@@ -225,16 +225,16 @@ export default function GuruDashboard() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
         Memuat dashboard...
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-background dark:to-background">
+    <div className="flex min-h-dvh bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-background dark:to-background">
       {/* Sidebar desktop */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-emerald-100 bg-white/80 p-5 backdrop-blur lg:flex dark:bg-card/60">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-emerald-100 bg-white/80 p-5 backdrop-blur lg:flex dark:bg-card/60">
         <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white">
             <GraduationCap className="h-5 w-5" />
