@@ -7,6 +7,7 @@ import {
   Award,
   ClipboardList,
   GraduationCap,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Plus,
@@ -17,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { OriginButton } from "@/components/ui/origin-button";
+import KodeKuis from "@/components/ui/kode-kuis";
 import { cn } from "@/lib/utils";
 import { getSupabase } from "@/lib/supabase";
 
@@ -39,6 +41,9 @@ type Kuis = {
   peserta: number;
   rata_rata: number; // 0 jika belum ada peserta
   created_at: string;
+    kode: string;
+  kode_berlaku_sampai: string;
+  durasi_menit: number | null;
 };
 
 type Siswa = {
@@ -79,6 +84,7 @@ export default function GuruDashboard() {
   const [kuis, setKuis] = useState<Kuis[]>([]);
   const [siswa, setSiswa] = useState<Siswa[]>([]);
   const [loadError, setLoadError] = useState("");
+  const [kodeAktif, setKodeAktif] = useState<Kuis | null>(null);
 
   // Filter halaman Kuis
   const [filterJurusan, setFilterJurusan] = useState<Jurusan | "Semua">("Semua");
@@ -215,6 +221,18 @@ export default function GuruDashboard() {
     const { error } = await getSupabase().from("kuis").delete().eq("id", k.id);
     if (error) return setLoadError("Gagal menghapus kuis.");
     await muatData();
+  };
+    const perbaruiKode = async (kuisId: number, kodeBaru: boolean) => {
+    const { data, error } = await getSupabase().rpc("buka_kode", {
+      p_kuis_id: kuisId,
+      p_kode_baru: kodeBaru,
+    });
+    if (error || !data) {
+      setLoadError("Gagal membuka kode kuis.");
+      return null;
+    }
+    await muatData();
+    return data as { kode: string; sampai: string };
   };
 
   const tanggal = (iso: string) =>
@@ -591,6 +609,14 @@ export default function GuruDashboard() {
                           {tanggal(k.created_at)}
                         </span>
                         <div className="flex gap-2">
+                                                    <button
+                            type="button"
+                            onClick={() => setKodeAktif(k)}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 px-4 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500 hover:text-white"
+                          >
+                            <KeyRound className="h-3.5 w-3.5" />
+                            Kode
+                          </button>
                           {k.status !== "Selesai" && (
                             <button
                               type="button"
@@ -665,6 +691,15 @@ export default function GuruDashboard() {
                 )}
               </div>
             </>
+          )}
+            {kodeAktif && (
+            <KodeKuis
+              key={kodeAktif.id}
+              judul={kodeAktif.judul}
+              awal={{ kode: kodeAktif.kode, sampai: kodeAktif.kode_berlaku_sampai }}
+              onTutup={() => setKodeAktif(null)}
+              onPerbarui={(baru) => perbaruiKode(kodeAktif.id, baru)}
+            />
           )}
         </main>
       </div>
