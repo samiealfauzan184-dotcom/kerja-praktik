@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -9,6 +9,7 @@ import {
   Award,
   CheckCircle2,
   Clock,
+  Timer,
   XCircle,
 } from "lucide-react";
 import { OriginButton } from "@/components/ui/origin-button";
@@ -24,6 +25,15 @@ type SoalKerja = {
   pilihan: string[];
   poin: number;
   waktu: number; // detik
+};
+
+type Info = {
+  judul: string;
+  jumlah_soal: number;
+  total_poin: number;
+  total_detik: number;
+  durasi_menit: number | null;
+  sudah_mulai: boolean;
 };
 
 type Jawaban = Record<string, number[] | string>;
@@ -47,35 +57,37 @@ const LABEL: Record<Tipe, string> = {
   esai: "Esai",
 };
 
+const dua = (n: number) => String(n).padStart(2, "0");
+
 function format(detik: number) {
-  const m = Math.floor(detik / 60);
+  const h = Math.floor(detik / 3600);
+  const m = Math.floor((detik % 3600) / 60);
   const s = detik % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
+  return h > 0 ? `${h}:${dua(m)}:${dua(s)}` : `${m}:${dua(s)}`;
 }
 
 export default function KuisRunner() {
   const router = useRouter();
-  const params = useParams<{ id: string }>();
-  const kuisId = Number(params.id);
+  const params = useParams<{ kode: string }>();
+  const kode = decodeURIComponent(params.kode ?? "").toUpperCase();
 
   const [fase, setFase] = useState<Fase>("memuat");
   const [pesan, setPesan] = useState("");
-  const [judul, setJudul] = useState("");
+  const [info, setInfo] = useState<Info | null>(null);
+  const [kuisId, setKuisId] = useState(0);
   const [soal, setSoal] = useState<SoalKerja[]>([]);
   const [index, setIndex] = useState(0);
   const [jawaban, setJawaban] = useState<Jawaban>({});
-  const [sisa, setSisa] = useState(0);
+  const [sisa, setSisa] = useState(0); // per soal
+  const [batasTotal, setBatasTotal] = useState<number | null>(null);
+  const [sisaTotal, setSisaTotal] = useState<number | null>(null);
   const [hasil, setHasil] = useState<Hasil | null>(null);
+  const sudahKirim = useRef(false);
 
   const soalIni = soal[index];
 
-  // Muat kuis + soal (tanpa kunci jawaban)
+  // Cek kode (belum memulai waktu)
   useEffect(() => {
-    if (!Number.isFinite(kuisId)) {
-      setPesan("Kuis tidak ditemukan.");
-      setFase("galat");
-      return;
-    }
     let batal = false;
     (async () => {
       try {
@@ -83,21 +95,10 @@ export default function KuisRunner() {
         const { data } = await supabase.auth.getUser();
         if (!data.user) return router.replace("/login");
 
-        const { data: kuis, error: e1 } = await supabase
-          .from("kuis")
-          .select("judul")
-          .eq("id", kuisId)
-          .single();
-        if (e1 || !kuis) throw new Error("Kuis tidak ditemukan atau belum aktif.");
-
-        const { data: daftar, error: e2 } = await supabase.rpc("soal_untuk_kerja", {
-          p_kuis_id: kuisId,
-        });
-        if (e2) throw new Error(e2.message);
+        const { data: res, error } = await supabase.rpc("cek_kode", { p_kode: kode });
+        if (error) throw new Error(error.message);
         if (batal) return;
-
-        setJudul(kuis.judul);
-        setSoal((daftar ?? []) as SoalKerja[]);
+        setInfo(res as Info);
         setFase("siap");
       } catch (e) {
         if (batal) return;
@@ -108,16 +109,43 @@ export default function KuisRunner() {
     return () => {
       batal = true;
     };
-  }, [kuisId, router]);
+  }, [kode, router]);
+
+  // Tombol Mulai: server mencatat waktu mulai dan mengirim soal tanpa kunci
+  const mulai = async () => {
+    setFase("memuat");
+    const { data, error } = await getSupabase().rpc("mulai_kuis", { p_kode: kode });
+    if (error) {
+      setPesan(error.message);
+      setFase("galat");
+      return;
+    }
+    const d = data as {
+      kuis_id: number;
+      soal: SoalKerja[];
+      sisa_detik: number | null;
+    };
+    sudahKirim.current = false;
+    setKuisId(d.kuis_id);
+    setSoal(d.soal);
+    setIndex(0);
+    setSisa(d.soal[0].waktu);
+    setBatasTotal(d.sisa_detik === null ? null : Date.now() + d.sisa_detik * 1000);
+    setSisaTotal(d.sisa_detik);
+    setFase("kerja");
+  };
 
   const kirim = useCallback(
     async (data: Jawaban) => {
+      if (sudahKirim.current) return;
+      sudahKirim.current = true;
       setFase("kirim");
       const { data: res, error } = await getSupabase().rpc("kirim_jawaban", {
         p_kuis_id: kuisId,
         p_jawaban: data,
       });
       if (error) {
+        sudahKirim.current = false;
         setPesan(error.message);
         setFase("gagal");
         return;
@@ -138,12 +166,6 @@ export default function KuisRunner() {
     setSisa(soal[next].waktu);
   }, [index, soal, jawaban, kirim]);
 
-  const mulai = () => {
-    setIndex(0);
-    setSisa(soal[0].waktu);
-    setFase("kerja");
-  };
-
   // Hitung mundur per soal
   useEffect(() => {
     if (fase !== "kerja" || !soal[index]) return;
@@ -154,10 +176,26 @@ export default function KuisRunner() {
     return () => clearInterval(id);
   }, [fase, index, soal]);
 
-  // Waktu habis -> otomatis lanjut
+  // Waktu soal habis -> otomatis lanjut
   useEffect(() => {
     if (fase === "kerja" && sisa <= 0) lanjut();
   }, [fase, sisa, lanjut]);
+
+  // Hitung mundur total waktu ujian
+  useEffect(() => {
+    if (fase !== "kerja" || batasTotal === null) return;
+    const id = setInterval(() => {
+      setSisaTotal(Math.max(0, Math.ceil((batasTotal - Date.now()) / 1000)));
+    }, 500);
+    return () => clearInterval(id);
+  }, [fase, batasTotal]);
+
+  // Waktu ujian habis -> kirim jawaban yang sudah ada
+  useEffect(() => {
+    if (fase === "kerja" && sisaTotal !== null && sisaTotal <= 0) {
+      void kirim(jawaban);
+    }
+  }, [fase, sisaTotal, jawaban, kirim]);
 
   // Peringatan jika halaman ditutup saat kuis berjalan
   useEffect(() => {
@@ -186,8 +224,7 @@ export default function KuisRunner() {
     setJawaban((j) => ({ ...j, [soalIni.id]: teks }));
   };
 
-  const totalPoin = useMemo(() => soal.reduce((a, s) => a + s.poin, 0), [soal]);
-  const totalDetik = useMemo(() => soal.reduce((a, s) => a + s.waktu, 0), [soal]);
+  const totalPoin = useMemo(() => info?.total_poin ?? 0, [info]);
 
   const kartu =
     "rounded-[2rem] border border-emerald-100 bg-white/90 p-6 shadow-2xl shadow-emerald-200/60 backdrop-blur sm:p-8 dark:bg-card";
@@ -223,31 +260,37 @@ export default function KuisRunner() {
         )}
 
         {/* ───────── Pengantar ───────── */}
-        {fase === "siap" && (
+        {fase === "siap" && info && (
           <div className={kartu}>
             <p className="text-xs font-bold uppercase tracking-widest text-emerald-600">
               Kuis
             </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">{judul}</h1>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight">{info.judul}</h1>
 
             <dl className="mt-6 grid grid-cols-3 gap-3 text-center text-sm">
               <div className="rounded-xl bg-emerald-50/70 p-3">
                 <dt className="text-xs text-muted-foreground">Soal</dt>
-                <dd className="text-lg font-bold">{soal.length}</dd>
+                <dd className="text-lg font-bold">{info.jumlah_soal}</dd>
               </div>
               <div className="rounded-xl bg-emerald-50/70 p-3">
                 <dt className="text-xs text-muted-foreground">Total poin</dt>
                 <dd className="text-lg font-bold">{totalPoin}</dd>
               </div>
               <div className="rounded-xl bg-emerald-50/70 p-3">
-                <dt className="text-xs text-muted-foreground">Waktu</dt>
+                <dt className="text-xs text-muted-foreground">Batas waktu</dt>
                 <dd className="text-lg font-bold">
-                  ±{Math.max(1, Math.ceil(totalDetik / 60))} mnt
+                  {info.durasi_menit ? `${info.durasi_menit} mnt` : "Tanpa batas"}
                 </dd>
               </div>
             </dl>
 
             <ul className="mt-6 space-y-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
+              {info.durasi_menit && (
+                <li>
+                  • Waktu {info.durasi_menit} menit mulai berjalan saat kamu menekan
+                  Mulai. Setelah habis, jawabanmu otomatis dikirim.
+                </li>
+              )}
               <li>• Setiap soal punya batas waktu sendiri.</li>
               <li>• Soal tidak bisa diulang atau dikembalikan.</li>
               <li>• Kuis hanya bisa dikerjakan satu kali.</li>
@@ -266,7 +309,7 @@ export default function KuisRunner() {
                 className="h-11 rounded-full border-transparent bg-emerald-500 px-8 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white"
                 fillClassName="bg-emerald-950 dark:bg-emerald-900"
               >
-                Mulai
+                {info.sudah_mulai ? "Lanjutkan" : "Mulai"}
                 <ArrowRight className="h-4 w-4" />
               </OriginButton>
             </div>
@@ -276,6 +319,20 @@ export default function KuisRunner() {
         {/* ───────── Mengerjakan ───────── */}
         {fase === "kerja" && soalIni && (
           <div className={kartu}>
+            {sisaTotal !== null && (
+              <div
+                className={cn(
+                  "mb-4 flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold tabular-nums",
+                  sisaTotal <= 60
+                    ? "bg-red-50 text-red-600"
+                    : "bg-emerald-50 text-emerald-700"
+                )}
+              >
+                <Timer className="h-4 w-4" />
+                Sisa waktu ujian {format(sisaTotal)}
+              </div>
+            )}
+
             <div className="flex items-center justify-between text-xs font-semibold">
               <span className="rounded-full bg-emerald-500 px-3 py-1 text-white">
                 {LABEL[soalIni.tipe]}
@@ -285,7 +342,6 @@ export default function KuisRunner() {
               </span>
             </div>
 
-            {/* Progres kuis */}
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-emerald-100">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-400 transition-all duration-500"
@@ -293,7 +349,6 @@ export default function KuisRunner() {
               />
             </div>
 
-            {/* Timer soal */}
             <div className="mt-4 flex items-center gap-3">
               <span
                 className={cn(
@@ -344,9 +399,7 @@ export default function KuisRunner() {
                         <span
                           className={cn(
                             "flex h-8 w-8 shrink-0 items-center justify-center text-xs font-bold",
-                            soalIni.tipe === "multi_pilih"
-                              ? "rounded-lg"
-                              : "rounded-full",
+                            soalIni.tipe === "multi_pilih" ? "rounded-lg" : "rounded-full",
                             dipilih
                               ? "bg-emerald-500 text-white"
                               : "bg-emerald-100 text-emerald-700"
