@@ -1,7 +1,8 @@
 ﻿import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import CursorTrail from "@/components/ui/cursor-trail";
+import { Suspense } from "react";
+import CursorTrailGate from "@/components/ui/cursor-trail-gate";
 import InviteRedirect from "@/components/ui/invite-redirect";
 
 const geistSans = Geist({
@@ -15,6 +16,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  openGraph: {
+    title: "SMKN Pertanian 1 Sukaraja | ISTIMEWA",
+    description:
+      "Website resmi SMKN Pertanian 1 Sukaraja, Kabupaten Sukabumi.",
+    type: "website",
+    locale: "id_ID",
+    siteName: "SMKN Pertanian 1 Sukaraja",
+  },
   title: "SMKN Pertanian 1 Sukaraja | ISTIMEWA",
   description:
     "Website resmi SMKN Pertanian 1 Sukaraja, Kabupaten Sukabumi — sekolah unggul, istimewa, dan siap mencetak generasi masa depan.",
@@ -29,10 +38,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased scroll-smooth`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased scroll-smooth scroll-pt-24`}
     >
       <body className="min-h-full flex flex-col">
-        <CursorTrail />
+        <Suspense fallback={null}>
+          <CursorTrailGate />
+        </Suspense>
         <InviteRedirect />
         {children}
       </body>

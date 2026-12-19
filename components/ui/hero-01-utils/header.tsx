@@ -24,13 +24,18 @@ type HeaderProps = {
 };
 
 // Gulir halus ke section tujuan ("#" = kembali ke atas)
+const behavior = (): ScrollBehavior =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
+
 function goTo(href: string) {
   if (href === "#" || href === "") {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: behavior() });
     return;
   }
   const id = href.replace(/^#/, "");
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  document.getElementById(id)?.scrollIntoView({ behavior: behavior() });
   window.history.replaceState(null, "", href);
 }
 
@@ -39,21 +44,21 @@ export default function Header({ navigationData }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-emerald-100 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-24 sm:px-6">
+      <div className="mx-auto flex h-24 max-w-7xl items-center justify-between px-4 sm:px-6">
         <a
           href="#"
           onClick={(e) => {
             e.preventDefault();
             goTo("#");
           }}
-          className="flex min-w-0 items-center gap-2.5 text-sm font-bold tracking-tight sm:gap-4 sm:text-base"
+          className="flex min-w-0 items-center gap-3 text-sm font-bold tracking-tight sm:gap-4 sm:text-base"
         >
           <Image
             src="/logo-smkn-1-sukaraja.jpg"
             alt="Lambang SMKN Pertanian 1 Sukaraja"
             width={96}
             height={96}
-            className="h-12 w-12 shrink-0 bg-transparent object-contain mix-blend-multiply sm:h-20 sm:w-20"
+            className="h-16 w-16 shrink-0 bg-transparent object-contain mix-blend-multiply sm:h-20 sm:w-20"
             priority
           />
           <span className="max-w-[155px] leading-tight text-emerald-950 sm:max-w-none">
@@ -95,11 +100,7 @@ export default function Header({ navigationData }: HeaderProps) {
 
           <Sheet>
             <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="touch-manipulation active:scale-95 md:hidden"
-              >
+              <Button variant="outline" size="icon" className="md:hidden">
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Buka menu</span>
               </Button>

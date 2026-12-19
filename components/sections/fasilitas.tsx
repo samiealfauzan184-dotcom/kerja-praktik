@@ -75,7 +75,7 @@ export default function Fasilitas() {
   return (
     <section
       id="fasilitas"
-      className="relative scroll-mt-16 overflow-hidden bg-emerald-50/60 py-20 lg:py-28 dark:bg-emerald-950/10"
+      className="relative scroll-mt-24 overflow-hidden bg-emerald-50/60 py-20 lg:py-28 dark:bg-emerald-950/10"
     >
       <div className="pointer-events-none absolute right-0 top-0 h-80 w-80 translate-x-1/3 -translate-y-1/3 rounded-full bg-emerald-200/50 blur-3xl" />
       <div className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-lime-200/40 blur-3xl" />
@@ -143,6 +143,7 @@ export default function Fasilitas() {
           <div
             ref={trackRef}
             onScroll={handleScroll}
+            aria-live={autoplayOn ? "off" : "polite"}
             tabIndex={0}
             className="relative flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-8 pt-2 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
@@ -158,15 +159,17 @@ export default function Fasilitas() {
                     isActive
                       ? "border-emerald-300 shadow-xl shadow-emerald-100"
                       : "border-emerald-100 opacity-90"
-                  } hover:-translate-y-2 hover:shadow-xl hover:shadow-emerald-100`}
+                  } hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-100`}
                 >
                   <div className="relative h-56 overflow-hidden bg-gradient-to-br from-emerald-200 via-emerald-300 to-green-400">
                     {f.gambar ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={f.gambar}
+                        loading="lazy"
+                        decoding="async"
                         alt={f.judul}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                       />
                     ) : (
                       <Icon className="absolute -bottom-6 -right-6 h-44 w-44 text-white/30 transition duration-500 group-hover:rotate-6 group-hover:scale-110" />

@@ -12,7 +12,7 @@ export default function Sambutan() {
     .filter(Boolean);
 
   return (
-    <section id="sambutan" className="scroll-mt-16 bg-white py-20 lg:py-28 dark:bg-background">
+    <section id="sambutan" className="scroll-mt-24 bg-white py-20 lg:py-28 dark:bg-background">
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-5">
         <div className="relative mx-auto w-full max-w-sm lg:col-span-2">
           <div className="absolute -bottom-4 -right-4 h-full w-full rounded-[2.5rem] bg-emerald-200/70" />
@@ -21,7 +21,7 @@ export default function Sambutan() {
           <div className="relative aspect-[4/5] overflow-hidden rounded-[2.5rem] border-4 border-white bg-gradient-to-br from-emerald-100 to-emerald-300 shadow-xl">
             {situs.foto_kepsek ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={situs.foto_kepsek} alt={nama} className="h-full w-full object-cover" />
+              <img src={situs.foto_kepsek} alt={`Foto ${nama}, Kepala SMKN Pertanian 1 Sukaraja`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full items-center justify-center text-sm font-medium text-emerald-700/70">
                 Foto Kepala Sekolah

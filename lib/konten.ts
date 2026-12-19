@@ -43,6 +43,8 @@ export type Jurusan = {
   nama: string;
   warna_dari: string;
   warna_ke: string;
+  foto?: string | null;
+  logo?: string | null;
   urutan: number;
 };
 
@@ -79,6 +81,7 @@ export const DEFAULT: Konten = {
     { id: 2, kode: "TKJ", nama: "Teknik Komputer dan Jaringan", warna_dari: "#14b8a6", warna_ke: "#0f766e", urutan: 2 },
     { id: 3, kode: "TITL", nama: "Teknik Instalasi Tenaga Listrik", warna_dari: "#f59e0b", warna_ke: "#b45309", urutan: 3 },
     { id: 4, kode: "APAT", nama: "Agribisnis Perikanan Air Tawar", warna_dari: "#0ea5e9", warna_ke: "#1d4ed8", urutan: 4 },
+    { id: 5, kode: "ATPH", nama: "Agribisnis Tanaman Pangan dan Hortikultura", warna_dari: "#84cc16", warna_ke: "#4d7c0f", urutan: 5 },
   ],
   situs: {
     nama_kepsek: "[Nama Kepala Sekolah]",
@@ -132,4 +135,9 @@ export function useKonten(): Konten {
     };
   }, []);
   return konten;
+}
+
+// Dipanggil setelah admin menyimpan perubahan, agar landing page memuat data terbaru
+export function resetKonten() {
+  cache = null;
 }

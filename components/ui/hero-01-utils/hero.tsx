@@ -127,10 +127,10 @@ export default function HeroSection() {
           backgroundSize: "24px 24px",
         }}
       />
-      <div className="hero-blob pointer-events-none absolute -left-24 top-10 hidden h-80 w-80 rounded-full bg-emerald-300/40 blur-3xl sm:block" />
-      <div className="hero-blob-slow pointer-events-none absolute -right-20 bottom-0 hidden h-96 w-96 rounded-full bg-lime-300/40 blur-3xl sm:block" />
+      <div className="hero-blob pointer-events-none absolute -left-24 top-10 h-80 w-80 rounded-full bg-emerald-300/40 blur-3xl" />
+      <div className="hero-blob-slow pointer-events-none absolute -right-20 bottom-0 h-96 w-96 rounded-full bg-lime-300/40 blur-3xl" />
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-10 sm:gap-14 sm:px-6 sm:py-16 lg:grid-cols-2 lg:py-28">
+      <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-28">
         {/* Teks */}
         <div className="text-center lg:text-left">
           <div className="mx-auto flex w-fit max-w-full items-center gap-3 rounded-2xl bg-white/95 p-2 pr-4 text-left shadow-sm sm:gap-4 lg:mx-0">
@@ -154,22 +154,22 @@ export default function HeroSection() {
             </span>
           </div>
 
-          <h1 className="mt-6 text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
+          <h1 className="mt-6 text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
             Uji Pengetahuanmu,{" "}
             <span className="bg-gradient-to-r from-emerald-500 to-lime-500 bg-clip-text text-transparent">
               Tumbuh Lebih Pintar
             </span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-xl text-base text-muted-foreground sm:mt-6 sm:text-lg lg:mx-0">
+          <p className="mx-auto mt-6 max-w-xl text-base text-muted-foreground sm:text-lg lg:mx-0">
             Kerjakan kuis interaktif seputar pertanian dan teknologi komputer.
             Dapatkan skor langsung, pelajari pembahasannya, dan siapkan dirimu
             untuk ujian.
           </p>
 
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
+          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row lg:justify-start justify-center">
             <OriginButton
-              className="group h-12 w-full rounded-full border-transparent bg-emerald-500 px-8 text-base font-semibold text-white shadow-lg shadow-emerald-200 sm:w-auto dark:bg-emerald-500 dark:text-white"
+              className="group h-12 rounded-full border-transparent bg-emerald-500 px-8 text-base font-semibold text-white shadow-lg shadow-emerald-200 dark:bg-emerald-500 dark:text-white"
               fillClassName="bg-emerald-950 dark:bg-emerald-900"
               onClick={() =>
                 document
@@ -181,7 +181,7 @@ export default function HeroSection() {
               <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
             </OriginButton>
             <OriginButton
-              className="h-12 w-full rounded-full px-8 text-base sm:w-auto"
+              className="h-12 rounded-full px-8 text-base"
               onClick={() =>
                 document
                   .getElementById("fasilitas")
@@ -192,7 +192,7 @@ export default function HeroSection() {
             </OriginButton>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:mt-10 sm:gap-3 lg:justify-start">
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
             {[
               { icon: Leaf, text: "Jurusan APHP" },
               { icon: Terminal, text: "Jurusan TKJ" },
@@ -202,7 +202,7 @@ export default function HeroSection() {
             ].map((c) => (
               <span
                 key={c.text}
-                className="inline-flex items-center gap-2 rounded-full bg-emerald-100/70 px-3 py-1.5 text-xs font-medium text-emerald-800 sm:px-4 sm:py-2 sm:text-sm"
+                className="inline-flex items-center gap-2 rounded-full bg-emerald-100/70 px-4 py-2 text-sm font-medium text-emerald-800"
               >
                 <c.icon className="h-4 w-4" />
                 {c.text}
@@ -212,18 +212,18 @@ export default function HeroSection() {
         </div>
 
         {/* Kartu kuis interaktif */}
-        <div id="kuis" className="relative mx-auto w-full max-w-lg scroll-mt-20 sm:scroll-mt-24">
+        <div id="kuis" role="region" aria-label="Kuis interaktif" className="relative mx-auto w-full max-w-lg scroll-mt-24">
           {/* Chip melayang */}
-          <div className="hero-float absolute -left-1 -top-5 z-10 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold shadow-lg sm:-left-8 sm:px-4 sm:py-2 sm:text-sm">
+          <div className="hero-float absolute -left-4 -top-5 z-10 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-white px-4 py-2 text-sm font-semibold shadow-lg sm:-left-8">
             <Award className="h-5 w-5 text-amber-500" />
             Skor: {score}/{soal.length}
           </div>
-          <div className="hero-float-delay absolute -bottom-5 -right-1 z-10 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold shadow-lg sm:-right-6 sm:px-4 sm:py-2 sm:text-sm">
+          <div aria-hidden="true" className="hero-float-delay absolute -bottom-5 -right-3 z-10 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-white px-4 py-2 text-sm font-semibold shadow-lg sm:-right-6">
             <Sparkles className="h-5 w-5 text-emerald-500" />
             Coba jawab!
           </div>
 
-          <div className="relative rounded-[2rem] border border-emerald-100 bg-white/90 p-5 shadow-2xl shadow-emerald-200/60 sm:p-8 sm:backdrop-blur dark:bg-card">
+          <div className="relative rounded-[2rem] border border-emerald-100 bg-white/90 p-6 shadow-2xl shadow-emerald-200/60 backdrop-blur sm:p-8 dark:bg-card">
             {!finished ? (
               <>
                 <div className="flex items-center justify-between text-xs font-semibold">
@@ -244,7 +244,7 @@ export default function HeroSection() {
 
                 <h2
                   key={index}
-                  className="hero-pop mt-6 text-base font-semibold leading-snug sm:text-lg"
+                  className="hero-pop mt-6 text-lg font-semibold leading-snug"
                 >
                   {current.q}
                 </h2>
@@ -254,7 +254,7 @@ export default function HeroSection() {
                     const isCorrect = i === current.answer;
                     const isSelected = i === selected;
                     let style =
-                      "border-emerald-100 bg-white hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50 hover:shadow-md active:scale-[0.98] dark:bg-background";
+                      "border-emerald-100 bg-white hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-50 hover:shadow-md dark:bg-background";
                     if (answered && isCorrect)
                       style = "border-emerald-500 bg-emerald-50 text-emerald-800";
                     else if (answered && isSelected)
@@ -267,7 +267,7 @@ export default function HeroSection() {
                         type="button"
                         disabled={answered}
                         onClick={() => pilih(i)}
-                        className={`flex w-full touch-manipulation items-center gap-3 rounded-2xl border-2 px-3 py-3 text-left text-sm font-medium transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:px-4 ${style}`}
+                        className={`flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-sm font-medium transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${style}`}
                       >
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-xs font-bold text-emerald-700">
                           {huruf[i]}
@@ -304,7 +304,7 @@ export default function HeroSection() {
                   {answered && (
                     <Button
                       onClick={lanjut}
-                      className="hero-pop shrink-0 touch-manipulation gap-2 rounded-full bg-emerald-500 text-white hover:bg-emerald-600 active:scale-95"
+                      className="hero-pop shrink-0 gap-2 rounded-full bg-emerald-500 text-white hover:bg-emerald-600"
                     >
                       {index === soal.length - 1 ? "Lihat Hasil" : "Lanjut"}
                       <ArrowRight className="h-4 w-4" />
@@ -329,7 +329,7 @@ export default function HeroSection() {
                 </p>
                 <Button
                   onClick={ulang}
-                  className="mt-6 touch-manipulation gap-2 rounded-full bg-emerald-500 px-6 text-white hover:bg-emerald-600 active:scale-95"
+                  className="mt-6 gap-2 rounded-full bg-emerald-500 px-6 text-white hover:bg-emerald-600"
                 >
                   <RotateCcw className="h-4 w-4" />
                   Main Lagi
