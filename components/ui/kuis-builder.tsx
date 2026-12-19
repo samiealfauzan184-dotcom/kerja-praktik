@@ -13,11 +13,14 @@ import {
   Plus,
   Save,
   Settings,
+  Sparkles,
   ToggleLeft,
   Trash2,
   X,
 } from "lucide-react";
 import { OriginButton } from "@/components/ui/origin-button";
+import ImporKuis, { type SoalImpor } from "@/components/ui/impor-kuis"; 
+import KodeKuis from "@/components/ui/kode-kuis";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -147,6 +150,9 @@ export default function KuisBuilder() {
   const [pengaturan, setPengaturan] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [impor, setImpor] = useState(false);
+  const [durasi, setDurasi] = useState<number | null>(null); // menit, null = tanpa batas
+  const [kodeBaru, setKodeBaru] = useState<{ kode: string; sampai: string } | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -221,6 +227,17 @@ export default function KuisBuilder() {
       kunci: soalAktif.kunci.filter((k) => k !== i).map((k) => (k > i ? k - 1 : k)),
     });
   };
+    const terapkanImpor = (hasil: { judul: string; soal: SoalImpor[] }) => {
+    const baru: Soal[] = hasil.soal.map((s) => ({
+      ...s,
+      uid: crypto.randomUUID(),
+    }));
+    setSoal((list) => [...list, ...baru]);
+    setAktif(baru[0]?.uid ?? null);
+    if (!judul.trim() && hasil.judul) setJudul(hasil.judul);
+    setError("");
+    setImpor(false);
+  };
 
   const simpan = async () => {
     if (!judul.trim()) {
@@ -239,10 +256,15 @@ export default function KuisBuilder() {
     setError("");
     const supabase = getSupabase();
 
-    const { data: kuis, error: e1 } = await supabase
+        const { data: kuis, error: e1 } = await supabase
       .from("kuis")
-      .insert({ judul: judul.trim(), jurusan })
-      .select("id")
+      .insert({
+        judul: judul.trim(),
+        jurusan,
+        status: "Aktif",
+        durasi_menit: durasi,
+      })
+      .select("id, kode, kode_berlaku_sampai")
       .single();
     if (e1 || !kuis) {
       setSaving(false);
@@ -271,7 +293,8 @@ export default function KuisBuilder() {
       setSaving(false);
       return setError("Gagal menyimpan soal. Coba lagi.");
     }
-    router.push("/guru");
+    setSaving(false);
+    setKodeBaru({ kode: kuis.kode, sampai: kuis.kode_berlaku_sampai });
   };
 
   if (!ready) {
@@ -306,6 +329,15 @@ export default function KuisBuilder() {
           >
             {judul.trim() || "Kuis belum berjudul"}
           </button>
+
+            <button
+              type="button"
+              onClick={() => setImpor(true)}
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 text-sm font-medium text-emerald-700 transition hover:bg-emerald-500 hover:text-white"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span className="hidden sm:inline">Impor dari file</span>
+            </button>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <button
@@ -671,7 +703,17 @@ export default function KuisBuilder() {
             </div>
           )}
         </section>
+              {impor && (
+        <ImporKuis onTutup={() => setImpor(false)} onSelesai={terapkanImpor} />
+      )}
       </div>
+            {kodeBaru && (
+        <KodeKuis
+          judul={judul.trim()}
+          awal={kodeBaru}
+          onTutup={() => router.push("/guru")}
+        />
+      )}
 
       {/* Jendela Pengaturan */}
       {pengaturan && (
@@ -732,6 +774,46 @@ export default function KuisBuilder() {
                   </button>
                 ))}
               </div>
+            </div>
+              <div className="mt-4 text-sm">
+              <span className="mb-1.5 block font-medium">Batas waktu ujian</span>
+              <div className="flex flex-wrap gap-2">
+                {[null, 30, 45, 60, 90, 120].map((m) => (
+                  <button
+                    key={m ?? "tanpa"}
+                    type="button"
+                    onClick={() => setDurasi(m)}
+                    aria-pressed={durasi === m}
+                    className={cn(
+                      "rounded-full px-4 py-1.5 text-sm font-medium transition",
+                      durasi === m
+                        ? "bg-emerald-500 text-white"
+                        : "bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50"
+                    )}
+                  >
+                    {m === null ? "Tanpa batas" : `${m} menit`}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="number"
+                min={1}
+                max={600}
+                value={durasi ?? ""}
+                onChange={(e) =>
+                  setDurasi(
+                    e.target.value === ""
+                      ? null
+                      : Math.min(600, Math.max(1, Math.round(Number(e.target.value))))
+                  )
+                }
+                placeholder="Atau ketik menit lain"
+                className={cn(field, "mt-2 h-11")}
+              />
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Waktu dihitung per siswa sejak menekan Mulai. Setelah habis, jawaban
+                otomatis dikirim dan kuis tidak bisa diakses lagi.
+              </span>
             </div>
 
             <div className="mt-6 flex justify-end">

@@ -1,17 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
   Award,
   CheckCircle2,
-  ClipboardList,
-  Clock,
   GraduationCap,
+  KeyRound,
   LogOut,
   PenLine,
-  Play,
   TrendingUp,
   X,
 } from "lucide-react";
@@ -22,19 +21,14 @@ import { getSupabase } from "@/lib/supabase";
 const JURUSAN = ["APHP", "TKJ", "TITL", "APAT", "ATPH"] as const;
 type Jurusan = (typeof JURUSAN)[number];
 
-type KuisSiswa = {
+type Riwayat = {
   id: number;
   judul: string;
   jurusan: Jurusan;
-  status: "Aktif" | "Draf" | "Selesai";
-  created_at: string;
-  jumlah_soal: number;
-  total_waktu: number; // detik
-  sudah: boolean;
-  skor: number | null;
-  benar: number | null;
-  total: number | null;
-  dikerjakan_at: string | null;
+  skor: number;
+  benar: number;
+  total: number;
+  dikerjakan_at: string;
 };
 
 type Profil = {
@@ -43,12 +37,6 @@ type Profil = {
   kelas: string | null;
   jurusan: Jurusan | null;
 };
-
-const TABS = [
-  { id: "tersedia", label: "Kuis Tersedia", icon: ClipboardList },
-  { id: "riwayat", label: "Riwayat Nilai", icon: Award },
-] as const;
-type TabId = (typeof TABS)[number]["id"];
 
 function nilaiColor(n: number) {
   if (n >= 80) return "text-emerald-600";
@@ -70,11 +58,13 @@ export default function SiswaDashboard() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [profil, setProfil] = useState<Profil | null>(null);
-  const [kuis, setKuis] = useState<KuisSiswa[]>([]);
+  const [riwayat, setRiwayat] = useState<Riwayat[]>([]);
   const [loadError, setLoadError] = useState("");
 
-  const [tab, setTab] = useState<TabId>("tersedia");
-  const [filter, setFilter] = useState<Jurusan | "Semua">("Semua");
+  // Kode kuis
+  const [kode, setKode] = useState("");
+  const [kodeError, setKodeError] = useState("");
+  const [cek, setCek] = useState(false);
 
   // Modal profil
   const [modal, setModal] = useState(false);
@@ -83,19 +73,18 @@ export default function SiswaDashboard() {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const muatKuis = useCallback(async () => {
-    const { data, error } = await getSupabase().rpc("kuis_untuk_siswa");
+  const muatRiwayat = useCallback(async () => {
+    const { data, error } = await getSupabase().rpc("riwayat_siswa");
     if (error) {
       setLoadError(
-        "Gagal memuat kuis. Pastikan supabase/siswa.sql sudah dijalankan."
+        "Gagal memuat riwayat. Pastikan supabase/kode-akses.sql sudah dijalankan."
       );
       return;
     }
     setLoadError("");
-    setKuis((data ?? []) as KuisSiswa[]);
+    setRiwayat((data ?? []) as Riwayat[]);
   }, []);
 
-  // Cek login + peran siswa, lalu muat data
   useEffect(() => {
     let batal = false;
     (async () => {
@@ -116,7 +105,7 @@ export default function SiswaDashboard() {
         if (p.peran === "guru") return router.replace("/guru");
         if (batal) return;
         setProfil(p as Profil);
-        await muatKuis();
+        await muatRiwayat();
         if (!batal) setReady(true);
       } catch {
         if (!batal) {
@@ -128,11 +117,22 @@ export default function SiswaDashboard() {
     return () => {
       batal = true;
     };
-  }, [router, muatKuis]);
+  }, [router, muatRiwayat]);
 
   const keluar = async () => {
     await getSupabase().auth.signOut();
     router.push("/");
+  };
+
+  const masukKode = async (e: FormEvent) => {
+    e.preventDefault();
+    if (kode.length < 4) return setKodeError("Masukkan kode kuis dari gurumu.");
+    setCek(true);
+    setKodeError("");
+    const { error } = await getSupabase().rpc("cek_kode", { p_kode: kode });
+    setCek(false);
+    if (error) return setKodeError(error.message);
+    router.push(`/siswa/kuis/${encodeURIComponent(kode)}`);
   };
 
   const bukaModal = () => {
@@ -142,7 +142,7 @@ export default function SiswaDashboard() {
     setModal(true);
   };
 
-  const simpanProfil = async (e: React.FormEvent) => {
+  const simpanProfil = async (e: FormEvent) => {
     e.preventDefault();
     if (!kelasInput.trim()) return setFormError("Kelas wajib diisi.");
     if (!jurusanInput) return setFormError("Pilih jurusanmu.");
@@ -160,31 +160,15 @@ export default function SiswaDashboard() {
   };
 
   const stat = useMemo(() => {
-    const selesai = kuis.filter((k) => k.sudah);
-    const skor = selesai.map((k) => k.skor ?? 0);
+    const skor = riwayat.map((r) => r.skor);
     return {
-      belum: kuis.filter((k) => !k.sudah && k.status === "Aktif").length,
-      selesai: selesai.length,
+      selesai: riwayat.length,
       rata: skor.length
         ? Math.round(skor.reduce((a, b) => a + b, 0) / skor.length)
         : 0,
       terbaik: skor.length ? Math.max(...skor) : 0,
     };
-  }, [kuis]);
-
-  const tersedia = kuis.filter(
-    (k) =>
-      !k.sudah &&
-      k.status === "Aktif" &&
-      (filter === "Semua" || k.jurusan === filter)
-  );
-  const riwayat = kuis
-    .filter((k) => k.sudah)
-    .sort(
-      (a, b) =>
-        new Date(b.dikerjakan_at ?? 0).getTime() -
-        new Date(a.dikerjakan_at ?? 0).getTime()
-    );
+  }, [riwayat]);
 
   if (!ready) {
     return (
@@ -198,13 +182,9 @@ export default function SiswaDashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-background dark:to-background">
-      {/* Bar atas */}
       <header className="sticky top-0 z-30 border-b border-emerald-100 bg-white/80 backdrop-blur dark:bg-background/80">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-lg font-bold tracking-tight"
-          >
+        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white">
               <GraduationCap className="h-5 w-5" />
             </span>
@@ -217,17 +197,13 @@ export default function SiswaDashboard() {
             <button
               type="button"
               onClick={bukaModal}
-              className="group flex min-w-0 items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-left transition hover:border-emerald-400"
               aria-label="Ubah profil"
+              className="group flex min-w-0 items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-left transition hover:border-emerald-400"
             >
               <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">
-                  {profil?.nama}
-                </span>
+                <span className="block truncate text-sm font-semibold">{profil?.nama}</span>
                 <span className="block truncate text-[11px] text-muted-foreground">
-                  {profilLengkap
-                    ? `${profil?.kelas} · ${profil?.jurusan}`
-                    : "Lengkapi profil"}
+                  {profilLengkap ? `${profil?.kelas} · ${profil?.jurusan}` : "Lengkapi profil"}
                 </span>
               </span>
               <PenLine className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
@@ -244,21 +220,18 @@ export default function SiswaDashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Halo, {profil?.nama.split(" ")[0]} 👋
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Kerjakan kuis dari gurumu dan pantau nilaimu di sini.
+            Masukkan kode dari gurumu untuk mulai mengerjakan kuis.
           </p>
         </div>
 
         {loadError && (
-          <p
-            role="alert"
-            className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
+          <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
             {loadError}
           </p>
         )}
@@ -266,8 +239,7 @@ export default function SiswaDashboard() {
         {!profilLengkap && (
           <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-amber-800">
-              Lengkapi kelas dan jurusanmu supaya guru bisa mengenali kamu di
-              daftar siswa.
+              Lengkapi kelas dan jurusanmu supaya guru bisa mengenali kamu di daftar siswa.
             </p>
             <button
               type="button"
@@ -279,135 +251,85 @@ export default function SiswaDashboard() {
           </div>
         )}
 
+        {/* Masukkan kode */}
+        <form
+          onSubmit={masukKode}
+          noValidate
+          className="rounded-3xl border border-emerald-100 bg-white p-6 shadow-lg shadow-emerald-100/60 sm:p-8 dark:bg-card"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
+              <KeyRound className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-semibold">Masukkan kode kuis</h2>
+              <p className="text-xs text-muted-foreground">
+                Kode dibagikan gurumu dan hanya berlaku 15 menit.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+            <input
+              value={kode}
+              onChange={(e) => {
+                setKode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6));
+                setKodeError("");
+              }}
+              placeholder="K7M2QX"
+              aria-label="Kode kuis"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              className={cn(
+                field,
+                "h-14 text-center font-mono text-2xl font-bold uppercase tracking-[0.3em] placeholder:font-normal placeholder:tracking-[0.3em] sm:flex-1"
+              )}
+            />
+            <OriginButton
+              type="submit"
+              loading={cek}
+              className="h-14 rounded-xl border-transparent bg-emerald-500 px-8 text-base font-semibold text-white dark:bg-emerald-500 dark:text-white"
+              fillClassName="bg-emerald-950 dark:bg-emerald-900"
+            >
+              {cek ? "Memeriksa..." : "Lanjut"}
+              {!cek && <ArrowRight className="h-4 w-4" />}
+            </OriginButton>
+          </div>
+
+          {kodeError && (
+            <p role="alert" className="mt-3 text-sm text-red-600">
+              {kodeError}
+            </p>
+          )}
+        </form>
+
         {/* Statistik */}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-3 gap-4">
           {[
-            { label: "Perlu Dikerjakan", value: stat.belum, icon: ClipboardList },
             { label: "Kuis Selesai", value: stat.selesai, icon: CheckCircle2 },
-            { label: "Rata-rata Nilai", value: stat.rata, icon: TrendingUp },
-            { label: "Nilai Terbaik", value: stat.terbaik, icon: Award },
+            { label: "Rata-rata", value: stat.rata, icon: TrendingUp },
+            { label: "Terbaik", value: stat.terbaik, icon: Award },
           ].map((c) => (
             <div
               key={c.label}
-              className="group rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:shadow-emerald-100 sm:p-5 dark:bg-card"
+              className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm sm:p-5 dark:bg-card"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground sm:text-sm">
-                  {c.label}
-                </p>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 transition group-hover:rotate-6">
+                <p className="text-xs text-muted-foreground sm:text-sm">{c.label}</p>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
                   <c.icon className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-3 text-3xl font-bold">{c.value}</p>
+              <p className="mt-2 text-3xl font-bold">{c.value}</p>
             </div>
           ))}
         </div>
 
-        {/* Tab */}
-        <nav aria-label="Menu dashboard" className="flex gap-2">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              aria-current={tab === t.id ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition",
-                tab === t.id
-                  ? "bg-emerald-500 text-white shadow-md shadow-emerald-200"
-                  : "bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50"
-              )}
-            >
-              <t.icon className="h-4 w-4" />
-              {t.label}
-            </button>
-          ))}
-        </nav>
-
-        {/* ───────── Kuis tersedia ───────── */}
-        {tab === "tersedia" && (
-          <>
-            <div className="flex flex-wrap gap-2">
-              {(["Semua", ...JURUSAN] as const).map((j) => (
-                <button
-                  key={j}
-                  type="button"
-                  onClick={() => setFilter(j)}
-                  aria-pressed={filter === j}
-                  className={cn(
-                    "rounded-full px-4 py-1.5 text-sm font-medium transition",
-                    filter === j
-                      ? "bg-emerald-500 text-white"
-                      : "bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50"
-                  )}
-                >
-                  {j}
-                </button>
-              ))}
-            </div>
-
-            {tersedia.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-emerald-200 p-10 text-center text-sm text-muted-foreground">
-                Belum ada kuis yang perlu dikerjakan.
-              </p>
-            ) : (
-              <ul className="grid gap-4 md:grid-cols-2">
-                {tersedia.map((k) => (
-                  <li
-                    key={k.id}
-                    className="group flex flex-col rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:shadow-emerald-100 dark:bg-card"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold tracking-widest text-emerald-600">
-                          {k.jurusan}
-                        </p>
-                        <h3 className="mt-0.5 font-semibold leading-snug">
-                          {k.judul}
-                        </h3>
-                      </div>
-                      {profil?.jurusan === k.jurusan && (
-                        <span className="shrink-0 rounded-full bg-lime-100 px-3 py-1 text-xs font-semibold text-lime-700">
-                          Jurusanmu
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mt-4 flex items-center gap-4 text-sm text-muted-foreground">
-                      <span className="inline-flex items-center gap-1.5">
-                        <ClipboardList className="h-4 w-4" />
-                        {k.jumlah_soal} soal
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock className="h-4 w-4" />±{" "}
-                        {Math.max(1, Math.ceil(k.total_waktu / 60))} menit
-                      </span>
-                    </div>
-
-                    <div className="mt-5 flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground">
-                        {tanggal(k.created_at)}
-                      </span>
-                      <OriginButton
-                        onClick={() => router.push(`/siswa/kuis/${k.id}`)}
-                        className="h-10 rounded-full border-transparent bg-emerald-500 px-5 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white"
-                        fillClassName="bg-emerald-950 dark:bg-emerald-900"
-                      >
-                        <Play className="h-4 w-4" />
-                        Mulai Kuis
-                      </OriginButton>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-
-        {/* ───────── Riwayat nilai ───────── */}
-        {tab === "riwayat" &&
-          (riwayat.length === 0 ? (
+        {/* Riwayat */}
+        <section>
+          <h2 className="mb-3 font-semibold">Riwayat Nilai</h2>
+          {riwayat.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-emerald-200 p-10 text-center text-sm text-muted-foreground">
               Kamu belum mengerjakan kuis apa pun.
             </p>
@@ -424,22 +346,19 @@ export default function SiswaDashboard() {
                     </p>
                     <h3 className="truncate font-semibold">{k.judul}</h3>
                     <p className="text-xs text-muted-foreground">
-                      {k.benar}/{k.total} benar
-                      {k.dikerjakan_at && ` · ${tanggal(k.dikerjakan_at)}`}
+                      {k.benar}/{k.total} benar · {tanggal(k.dikerjakan_at)}
                     </p>
                   </div>
-                  <span
-                    className={cn("text-3xl font-bold", nilaiColor(k.skor ?? 0))}
-                  >
+                  <span className={cn("text-3xl font-bold", nilaiColor(k.skor))}>
                     {k.skor}
                   </span>
                 </li>
               ))}
             </ul>
-          ))}
+          )}
+        </section>
       </main>
 
-      {/* Modal profil */}
       {modal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
