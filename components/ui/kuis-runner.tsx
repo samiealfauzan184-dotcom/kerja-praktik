@@ -150,10 +150,13 @@ export default function KuisRunner() {
         setFase("gagal");
         return;
       }
-      setHasil(res as Hasil);
+      const h = res as Hasil;
+      const urutan = soal.map((s) => s.id);
+      h.detail.sort((a, b) => urutan.indexOf(a.id) - urutan.indexOf(b.id));
+      setHasil(h);
       setFase("selesai");
     },
-    [kuisId]
+    [kuisId, soal]
   );
 
   const lanjut = useCallback(() => {
