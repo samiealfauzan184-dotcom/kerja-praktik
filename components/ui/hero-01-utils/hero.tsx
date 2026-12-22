@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Award,
@@ -85,6 +86,7 @@ const soal = [
 const huruf = ["A", "B", "C", "D"];
 
 export default function HeroSection() {
+  const router = useRouter();
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -167,28 +169,24 @@ export default function HeroSection() {
             untuk ujian.
           </p>
 
-          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row lg:justify-start justify-center">
+                    <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row lg:justify-start justify-center">
             <OriginButton
               className="group h-12 rounded-full border-transparent bg-emerald-500 px-8 text-base font-semibold text-white shadow-lg shadow-emerald-200 dark:bg-emerald-500 dark:text-white"
               fillClassName="bg-emerald-950 dark:bg-emerald-900"
-              onClick={() =>
-                document
-                  .getElementById("kuis")
-                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
-              }
+              onClick={() => router.push("/login")}
             >
-              Mulai Kuis
+              Login
               <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
             </OriginButton>
             <OriginButton
               className="h-12 rounded-full px-8 text-base"
               onClick={() =>
                 document
-                  .getElementById("fasilitas")
-                  ?.scrollIntoView({ behavior: "smooth" })
+                  .getElementById("kuis")
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
               }
             >
-              Lihat Fasilitas
+              Coba Kuis
             </OriginButton>
           </div>
 
