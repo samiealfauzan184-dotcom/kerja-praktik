@@ -24,18 +24,13 @@ type HeaderProps = {
 };
 
 // Gulir halus ke section tujuan ("#" = kembali ke atas)
-const behavior = (): ScrollBehavior =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ? "auto"
-    : "smooth";
-
 function goTo(href: string) {
   if (href === "#" || href === "") {
-    window.scrollTo({ top: 0, behavior: behavior() });
+    window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
   const id = href.replace(/^#/, "");
-  document.getElementById(id)?.scrollIntoView({ behavior: behavior() });
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   window.history.replaceState(null, "", href);
 }
 
@@ -43,39 +38,47 @@ export default function Header({ navigationData }: HeaderProps) {
   const router = useRouter();
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-emerald-100 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-24 max-w-7xl items-center justify-between px-4 sm:px-6">
+    // HP: tanpa bar, hanya tombol menu melayang di pojok kanan atas.
+    // Tablet/desktop (md ke atas): bar putih dengan 3 kolom (logo | menu | tombol).
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-40 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pointer-events-auto md:sticky md:border-b md:border-emerald-100 md:bg-white md:pt-[env(safe-area-inset-top)] md:dark:bg-background">
+      <div className="mx-auto flex max-w-7xl items-center justify-end px-4 sm:px-6 md:grid md:h-16 md:grid-cols-[1fr_auto_1fr] md:gap-4">
+        {/* Kolom kiri: logo + nama sekolah (hanya tablet/desktop) */}
         <a
           href="#"
           onClick={(e) => {
             e.preventDefault();
             goTo("#");
           }}
-          className="flex min-w-0 items-center gap-3 text-sm font-bold tracking-tight sm:gap-4 sm:text-base"
+          className="hidden min-w-0 items-center gap-2.5 text-sm font-bold tracking-tight md:flex md:justify-self-start"
         >
-          <Image
-            src="/logo-smkn-1-sukaraja.jpg"
-            alt="Lambang SMKN Pertanian 1 Sukaraja"
-            width={96}
-            height={96}
-            className="h-16 w-16 shrink-0 bg-transparent object-contain mix-blend-multiply sm:h-20 sm:w-20"
-            priority
-          />
-          <span className="max-w-[155px] leading-tight text-emerald-950 sm:max-w-none">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-100 bg-white shadow-sm">
+            <Image
+              src="/logo-smkn-1-sukaraja.jpg"
+              alt=""
+              width={44}
+              height={44}
+              className="h-full w-full object-contain"
+              priority
+            />
+          </span>
+          <span className="leading-tight text-emerald-950">
             SMKN Pertanian 1 Sukaraja
-            <span className="mt-0.5 block text-[10px] font-medium tracking-wide text-emerald-700 sm:text-xs">
+            <span className="mt-0.5 block text-[10px] font-medium tracking-wide text-emerald-700 lg:text-xs">
               KABUPATEN SUKABUMI
             </span>
           </span>
         </a>
 
-        {/* Menu desktop */}
-        <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
+        {/* Kolom tengah: menu desktop */}
+        <nav
+          aria-label="Navigasi utama"
+          className="hidden items-center gap-1 md:flex md:justify-self-center"
+        >
           {navigationData.map((item) => (
             <OriginButton
               key={item.title}
               aria-current={item.isActive ? "page" : undefined}
-              className="h-10 rounded-full border-transparent bg-transparent px-5 text-sm text-foreground dark:border-transparent dark:bg-transparent dark:text-foreground"
+              className="h-10 rounded-full border-transparent bg-transparent px-4 text-sm text-foreground dark:border-transparent dark:bg-transparent dark:text-foreground lg:px-5"
               onClick={() => goTo(item.href)}
             >
               {item.title}
@@ -83,15 +86,16 @@ export default function Header({ navigationData }: HeaderProps) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        {/* Kolom kanan: Login, Buat Akun, dan tombol menu HP */}
+        <div className="pointer-events-auto flex items-center gap-2 md:justify-self-end">
           <OriginButton
-            className="hidden h-10 rounded-full px-5 text-sm sm:inline-flex"
+            className="hidden h-10 rounded-full px-5 text-sm md:inline-flex"
             onClick={() => router.push("/login")}
           >
             Login
           </OriginButton>
           <OriginButton
-            className="hidden h-10 rounded-full border-transparent bg-emerald-500 px-5 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white sm:inline-flex"
+            className="hidden h-10 rounded-full border-transparent bg-emerald-500 px-5 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-white md:inline-flex"
             fillClassName="bg-emerald-950 dark:bg-emerald-900"
             onClick={() => router.push("/daftar")}
           >
@@ -100,7 +104,11 @@ export default function Header({ navigationData }: HeaderProps) {
 
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="outline" size="icon" className="md:hidden">
+              <Button
+                variant="outline"
+                size="icon"
+                className="border-emerald-200 bg-white/95 shadow-md backdrop-blur md:hidden"
+              >
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Buka menu</span>
               </Button>
