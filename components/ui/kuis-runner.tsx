@@ -135,10 +135,13 @@ export default function KuisRunner() {
       }
       try { localStorage.removeItem(kunciSimpan.current); } catch {}
       if (document.fullscreenElement) void document.exitFullscreen();
-      setHasil(res as Hasil);
+      const h = res as Hasil;
+      const urutan = soal.map((s) => s.id);
+      h.detail.sort((a, b) => urutan.indexOf(a.id) - urutan.indexOf(b.id));
+      setHasil(h);
       setFase("selesai");
     },
-    [kuisId]
+    [kuisId, soal]
   );
 
   useEffect(() => {
