@@ -7,15 +7,6 @@ export type SoalImpor = {
   kunci: number[];
   isian: string;
   poin: number;
-  waktu: number;
-};
-
-const WAKTU: Record<TipeImpor, number> = {
-  pilihan_ganda: 30,
-  multi_pilih: 60,
-  benar_salah: 20,
-  isian: 60,
-  esai: 300,
 };
 
 const RE_SOAL = /^(\d{1,3})\s*[.)]\s*(.*)$/;
@@ -50,7 +41,6 @@ export function parseSoal(teks: string): { soal: SoalImpor[]; peringatan: string
         kunci: [],
         isian: "",
         poin: 10,
-        waktu: WAKTU[tipe],
         ...p,
       });
 
