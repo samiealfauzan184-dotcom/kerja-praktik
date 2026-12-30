@@ -63,8 +63,10 @@ export async function POST(request: Request) {
 
     const { error: e2 } = await admin
       .from("profiles")
-      .update({ peran: "guru", nama, identitas: nip })
-      .eq("id", data.user.id);
+      .update({ peran: "guru", nama, ...(nip && { identitas: nip }) })
+      .eq("id", data.user.id)
+      .select("id")
+      .single();
     hasil.push(
       e2
         ? { email, ok: false, pesan: `Terundang, tapi gagal jadi guru: ${e2.message}` }
