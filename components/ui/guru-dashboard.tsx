@@ -13,6 +13,7 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  PenLine,
   Plus,
   Search,
   ShieldCheck,
@@ -964,6 +965,17 @@ export default function GuruDashboard() {
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs text-muted-foreground">{tanggalPendek(k.created_at)}</span>
                         <div className="flex flex-wrap gap-2">
+                          {k.peserta > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => router.push(`/guru/kuis/${k.id}/nilai`)}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 px-4 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500 hover:text-white"
+                            >
+                              <PenLine className="h-3.5 w-3.5" />
+                              Nilai Esai
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             onClick={() => setKodeAktif(k)}

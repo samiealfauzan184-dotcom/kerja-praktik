@@ -16,7 +16,7 @@ const LOGO = "/logo-smkn-1-sukaraja.jpg";
 
 type Riwayat = {
   id: number; judul: string; jurusan: string; skor: number;
-  benar: number; total: number; dikerjakan_at: string;
+  benar: number; total: number; dikerjakan_at: string; sementara: boolean;
 };
 type Profil = { nama: string; peran: string; kelas: string | null; jurusan: string | null };
 type Peringkat = { posisi: number; nama: string; rata: number; saya: boolean };
@@ -242,7 +242,7 @@ export default function SiswaDashboard() {
               </div>
               <div className="flex shrink-0 flex-col items-end gap-2">
                 <span className={cn("rounded-xl border px-3 py-1 text-2xl font-bold sm:text-3xl", s.latar, s.warna)}>{k.skor}</span>
-                <span className={cn("text-xs font-medium", s.warna)}>{s.teks}</span>
+                <span className={cn("text-xs font-medium", k.sementara ? "text-amber-700" : s.warna)}>{k.sementara ? "Nilai sementara" : s.teks}</span>
               </div>
             </li>
           ) : (
@@ -251,7 +251,7 @@ export default function SiswaDashboard() {
                 <b className="block sm:inline">{k.jurusan} · {k.judul}</b>
                 <span className="text-slate-500"><span className="hidden sm:inline"> · </span>{k.benar}/{k.total} benar · {tanggal(k.dikerjakan_at)}</span>
               </p>
-              <b className={cn("shrink-0 text-base", s.warna)}>{k.skor}</b>
+              <span className="shrink-0 text-right"><b className={cn("block text-base", k.sementara ? "text-amber-700" : s.warna)}>{k.skor}</b>{k.sementara && <span className="block text-[11px] text-amber-700">Nilai sementara</span>}</span>
             </li>
           );
         })}
@@ -376,7 +376,7 @@ export default function SiswaDashboard() {
           <section className={cn(panel, "max-w-2xl space-y-3 text-sm text-slate-700")}>
             <p><b>Kode tidak bisa dipakai?</b> Kode berlaku 15 menit. Minta gurumu membuka kode lagi.</p>
             <p><b>Halaman tertutup saat mengerjakan?</b> Masukkan kode yang sama selama masih berlaku. Waktu ujian tetap berjalan.</p>
-            <p><b>Nilai esai belum muncul?</b> Soal esai dinilai manual oleh guru.</p>
+            <p><b>Nilai esai belum muncul?</b> Soal esai dinilai manual oleh guru. Sebelum dinilai, nilaimu bertanda "Nilai sementara".</p>
           </section>
         )}
       </main>

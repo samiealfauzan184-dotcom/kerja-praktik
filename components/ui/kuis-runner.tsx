@@ -240,13 +240,13 @@ export default function KuisRunner() {
 
           {fase === "selesai" && hasil && (
             <>
-              <p className="text-sm text-slate-500">Nilaimu</p>
+              <p className="text-sm text-slate-500">{hasil.detail.some((d) => d.benar === null) ? "Nilai sementara" : "Nilaimu"}</p>
               <p className="text-6xl font-extrabold text-emerald-600">{hasil.skor}</p>
               <p className="mt-2 text-sm text-slate-500">
                 {hasil.benar} dari {hasil.total} soal otomatis dinilai benar
               </p>
               {hasil.detail.some((d) => d.benar === null) && (
-                <p className="mt-3 text-xs text-slate-500">Soal esai akan dinilai oleh gurumu.</p>
+                <p className="mt-3 text-xs text-slate-500">Soal esai akan dinilai oleh gurumu. Setelah dinilai, nilai akhirmu muncul di Riwayat Nilai.</p>
               )}
               <button type="button" onClick={() => router.push("/siswa")} className={cn(hijau, "mt-6")}>
                 Kembali ke dashboard
@@ -263,7 +263,7 @@ export default function KuisRunner() {
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
-      <header className="border-b-[6px] border-yellow-400 bg-gradient-to-r from-emerald-900 to-emerald-600 text-white">
+      <header className="sticky top-0 z-40 border-b-[6px] border-yellow-400 bg-gradient-to-r from-emerald-900 to-emerald-600 text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4">
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0">
@@ -288,7 +288,7 @@ export default function KuisRunner() {
             </span>
           </div>
 
-          <p className="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm">
+          <p className="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm hidden sm:block">
             {profil?.nama ?? "Siswa"} &middot; NISN: {profil?.identitas ?? "-"}
           </p>
         </div>

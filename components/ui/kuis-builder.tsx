@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -79,7 +79,7 @@ function cekSoal(s: Soal): string | null {
   }
   if (s.tipe === "benar_salah" && s.kunci.length !== 1)
     return "Pilih jawaban yang benar: Benar atau Salah.";
-  if (s.tipe === "isian" && !s.isian.split(",").some((x) => x.trim()))
+  if (s.tipe === "isian" && !s.isian.split(";").some((x) => x.trim()))
     return "Isi minimal satu jawaban yang benar.";
   return null;
 }
@@ -281,7 +281,7 @@ export default function KuisBuilder() {
       pilihan: s.pilihan.map((p) => p.trim()),
       kunci:
         s.tipe === "isian"
-          ? s.isian.split(",").map((x) => x.trim()).filter(Boolean)
+          ? s.isian.split(";").map((x) => x.trim()).filter(Boolean)
           : s.tipe === "esai"
             ? []
             : [...s.kunci].sort((a, b) => a - b),
@@ -656,7 +656,7 @@ export default function KuisBuilder() {
                   <input
                     value={soalAktif.isian}
                     onChange={(e) => ubah({ isian: e.target.value })}
-                    placeholder="Contoh: Switch, Network Switch"
+                    placeholder="Contoh: Switch; Network Switch"
                     className={cn(field, "h-11")}
                   />
                   <span className="mt-1 block text-xs text-muted-foreground">
