@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -255,7 +255,8 @@ function PanelFasilitas() {
   }, []);
 
   useEffect(() => {
-    void muat();
+    const t = setTimeout(() => void muat(), 0);
+    return () => clearTimeout(t);
   }, [muat]);
 
   const baru = () => {
@@ -462,7 +463,8 @@ function PanelJurusan() {
   }, []);
 
   useEffect(() => {
-    void muat();
+    const t = setTimeout(() => void muat(), 0);
+    return () => clearTimeout(t);
   }, [muat]);
 
   const baru = () => {

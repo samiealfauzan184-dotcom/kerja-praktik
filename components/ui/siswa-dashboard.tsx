@@ -36,8 +36,15 @@ function status(n: number) {
   return { teks: "Butuh evaluasi", warna: "text-red-600", latar: "bg-red-50 border-red-200" };
 }
 
+import { useSyncExternalStore } from "react";
+
+let waktuBuka = 0;
+const ambilWaktu = () => (waktuBuka ||= Date.now());
+const tanpaLangganan = () => () => {};
+
 export default function SiswaDashboard() {
   const router = useRouter();
+  const sekarang = useSyncExternalStore(tanpaLangganan, ambilWaktu, () => 0);
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Beranda");
   const [profil, setProfil] = useState<Profil | null>(null);
@@ -141,7 +148,7 @@ export default function SiswaDashboard() {
   const skor = riwayat.map((r) => r.skor);
   const rata = rerata(skor);
   const selisih = skor.length > 1 ? rata - rerata(skor.slice(1)) : 0;
-  const baru = riwayat.filter((r) => Date.now() - Date.parse(r.dikerjakan_at) < 7 * 864e5).length;
+  const baru = riwayat.filter((r) => sekarang - Date.parse(r.dikerjakan_at) < 7 * 864e5).length;
   const posisi = peringkat.find((p) => p.saya)?.posisi;
   const nama = profil?.nama ?? "Siswa";
   const inisial = nama.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();

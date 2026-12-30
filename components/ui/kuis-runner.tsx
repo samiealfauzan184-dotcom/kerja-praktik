@@ -151,7 +151,9 @@ export default function KuisRunner() {
   }, [fase, batas]);
 
   useEffect(() => {
-    if (fase === "kerja" && sisa <= 0) void kirim(jawaban);
+    if (!(fase === "kerja" && sisa <= 0)) return;
+    const t = setTimeout(() => void kirim(jawaban), 0);
+    return () => clearTimeout(t);
   }, [fase, sisa, jawaban, kirim]);
 
   useEffect(() => {

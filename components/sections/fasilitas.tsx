@@ -1,9 +1,18 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useKonten } from "@/lib/konten";
 import GaleriFasilitas from "./galeri-fasilitas";
+
+import { useSyncExternalStore } from "react";
+
+const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+function subscribeMotion(cb: () => void) {
+  const mq = window.matchMedia(MOTION_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
 
 const AUTOPLAY_MS = 4500;
 
@@ -13,7 +22,7 @@ export default function Fasilitas() {
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [hovered, setHovered] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = useSyncExternalStore(subscribeMotion, () => window.matchMedia(MOTION_QUERY).matches, () => false);
   const [buka, setBuka] = useState<(typeof daftar)[number] | null>(null);
   const tutup = useCallback(() => setBuka(null), []);
 
@@ -57,13 +66,6 @@ export default function Fasilitas() {
     setActive(nearest);
   }, [total]);
 
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
 
   useEffect(() => {
     if (buka || !playing || hovered || reducedMotion || total === 0) return;
