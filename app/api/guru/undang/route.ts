@@ -36,7 +36,9 @@ export async function POST(request: Request) {
 
   // 2. Baca daftar yang akan diundang
   const body = (await request.json().catch(() => null)) as { daftar?: Item[] } | null;
-  const daftar = (body?.daftar ?? []).slice(0, 100);
+  const daftar = (Array.isArray(body?.daftar) ? body.daftar : [])
+    .filter((i) => typeof i?.email === "string" && i.email.includes("@"))
+    .slice(0, 100);
   if (daftar.length === 0) {
     return NextResponse.json({ error: "Daftar kosong." }, { status: 400 });
   }
@@ -47,8 +49,8 @@ export async function POST(request: Request) {
   // 3. Undang satu per satu, lalu jadikan guru
   for (const item of daftar) {
     const email = item.email.trim().toLowerCase();
-    const nama = item.nama.trim() || "Tanpa nama";
-    const nip = item.nip?.trim() || null;
+    const nama = String(item.nama ?? "").trim() || "Tanpa nama";
+    const nip = String(item.nip ?? "").trim() || null;
 
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo: `${origin}/atur-sandi`,
