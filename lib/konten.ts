@@ -29,6 +29,7 @@ export const IKON: Record<string, LucideIcon> = {
 };
 
 export type Fasilitas = {
+  galeri?: string[] | null;
   id: number;
   judul: string;
   deskripsi: string;
@@ -141,3 +142,4 @@ export function useKonten(): Konten {
 export function resetKonten() {
   cache = null;
 }
+
