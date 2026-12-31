@@ -43,7 +43,7 @@ const GRUP: { judul: string; tipe: Tipe[] }[] = [
 ];
 
 type Soal = {
-  uid: string;
+  uid: string; id?: number;
   tipe: Tipe;
   pertanyaan: string;
   pilihan: string[];
@@ -138,7 +138,8 @@ function Pratinjau({ tipe }: { tipe: Tipe }) {
   );
 }
 
-export default function KuisBuilder() {
+export default function KuisBuilder({ kuisId }: { kuisId?: number }) {
+  const [terkunci, setTerkunci] = useState(false);
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [judul, setJudul] = useState("");
@@ -165,12 +166,41 @@ export default function KuisBuilder() {
           .eq("id", data.user.id)
           .single();
         if (profil?.peran !== "guru") return router.replace("/login/guru");
+        if (kuisId) {
+          const [k, q, p, h] = await Promise.all([
+            supabase.from("kuis").select("judul, jurusan, durasi_menit").eq("id", kuisId).single(),
+            supabase.from("soal").select("id, tipe, pertanyaan, pilihan, kunci, poin, gambar").eq("kuis_id", kuisId).order("urutan").order("id"),
+            supabase.from("percobaan").select("kuis_id", { count: "exact", head: true }).eq("kuis_id", kuisId),
+            supabase.from("hasil").select("kuis_id", { count: "exact", head: true }).eq("kuis_id", kuisId),
+          ]);
+          if (k.error || q.error) {
+            window.alert("Gagal memuat kuis.");
+            return router.replace("/guru");
+          }
+          setJudul(k.data.judul);
+          setJurusan(k.data.jurusan as Jurusan);
+          setDurasi(k.data.durasi_menit ?? 60);
+          setSoal(
+            q.data.map((s) => ({
+              uid: crypto.randomUUID(),
+              id: s.id,
+              tipe: s.tipe as Tipe,
+              pertanyaan: s.pertanyaan,
+              pilihan: s.pilihan as string[],
+              kunci: s.tipe === "isian" ? [] : (s.kunci as number[]),
+              isian: s.tipe === "isian" ? (s.kunci as string[]).join("; ") : "",
+              poin: s.poin,
+              gambar: s.gambar,
+            }))
+          );
+          setTerkunci((p.count ?? 0) + (h.count ?? 0) > 0);
+        }
         setReady(true);
       } catch {
         router.replace("/login/guru");
       }
     })();
-  }, [router]);
+  }, [router, kuisId]);
 
   const soalAktif = soal.find((s) => s.uid === aktif);
 
@@ -195,7 +225,7 @@ export default function KuisBuilder() {
     const i = soal.findIndex((s) => s.uid === uid);
     if (i < 0) return;
     const salin: Soal = {
-      ...soal[i],
+      ...soal[i], id: undefined,
       uid: crypto.randomUUID(),
       pilihan: [...soal[i].pilihan],
       kunci: [...soal[i].kunci],
@@ -259,7 +289,33 @@ export default function KuisBuilder() {
     setError("");
     const supabase = getSupabase();
 
-        const { data: kuis, error: e1 } = await supabase
+        if (kuisId) {
+      const { error: gagal } = await supabase.rpc("ubah_kuis", {
+        p_kuis_id: kuisId,
+        p_judul: judul.trim(),
+        p_jurusan: jurusan,
+        p_durasi: durasi,
+        p_soal: soal.map((s) => ({
+          id: s.id ?? null,
+          tipe: s.tipe,
+          pertanyaan: s.pertanyaan.trim(),
+          pilihan: s.pilihan.map((p) => p.trim()),
+          kunci:
+            s.tipe === "isian"
+              ? s.isian.split(";").map((x) => x.trim()).filter(Boolean)
+              : s.tipe === "esai"
+                ? []
+                : [...s.kunci].sort((a, b) => a - b),
+          poin: s.poin,
+          gambar: s.gambar ?? null,
+        })),
+      });
+      setSaving(false);
+      if (gagal) return setError(`Gagal menyimpan: ${gagal.message}`);
+      return router.push("/guru");
+    }
+
+    const { data: kuis, error: e1 } = await supabase
       .from("kuis")
       .insert({
         judul: judul.trim(),
@@ -459,6 +515,11 @@ export default function KuisBuilder() {
 
         {/* Area utama */}
         <section className="min-w-0 rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-8 dark:bg-card">
+          {terkunci && (
+            <p className="mb-5 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+              Sudah ada siswa yang mengerjakan. Hanya judul, jurusan, waktu, teks soal, teks pilihan, dan foto yang bisa diubah.
+            </p>
+          )}
           {error && (
             <p
               role="alert"
@@ -657,7 +718,7 @@ export default function KuisBuilder() {
                     className={cn(field, "h-11")}
                   />
                   <span className="mt-1 block text-xs text-muted-foreground">
-                    Pisahkan dengan koma jika ada lebih dari satu jawaban yang dianggap benar.
+                    Pisahkan dengan titik koma (;) jika ada lebih dari satu jawaban yang dianggap benar.
                   </span>
                 </label>
               )}

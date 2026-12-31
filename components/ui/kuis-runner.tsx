@@ -418,7 +418,7 @@ export default function KuisRunner() {
         </aside>
       </main>
 
-      <AntiCurang kunci={`curang-${kuisId}-${profil?.identitas ?? profil?.nama}`} onBatas={() => void kirim(jawaban)} />
+      <AntiCurang kuisId={kuisId} kunci={`curang-${kuisId}-${profil?.identitas ?? profil?.nama}`} onBatas={() => void kirim(jawaban)} />
       {konfirmasi && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div role="dialog" aria-modal="true" aria-label="Konfirmasi" className="w-full max-w-sm rounded-xl bg-white p-6">

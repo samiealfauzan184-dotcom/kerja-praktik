@@ -64,3 +64,7 @@ it.each(["3,14", "1/2"])("tidak memecah jawaban isian %s", (jawaban) => {
   const { soal } = parse("1. Berapa?", `Jawaban: ${jawaban}`);
   expect(soal[0].isian).toBe(jawaban);
 });
+
+it("membaca Benar yang diakhiri titik", () => {
+  expect(parse("1. Bumi bulat.", "Jawaban: Benar.").soal[0].tipe).toBe("benar_salah");
+});
