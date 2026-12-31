@@ -8,6 +8,7 @@ import {
   AlertCircle, CheckCircle2, Clock, Send, TriangleAlert,
 } from "lucide-react";
 import AntiCurang from "@/components/ui/anti-curang";
+import SimpanDraf from "@/components/ui/simpan-draf";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -418,6 +419,7 @@ export default function KuisRunner() {
         </aside>
       </main>
 
+      <SimpanDraf kuisId={kuisId} jawaban={jawaban} />
       <AntiCurang kuisId={kuisId} kunci={`curang-${kuisId}-${profil?.identitas ?? profil?.nama}`} onBatas={() => void kirim(jawaban)} />
       {konfirmasi && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

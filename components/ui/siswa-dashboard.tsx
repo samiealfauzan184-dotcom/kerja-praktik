@@ -84,6 +84,7 @@ export default function SiswaDashboard() {
           return router.replace("/login");
         }
         if (p.peran === "guru") return router.replace("/guru");
+        await sb.rpc("selesaikan_kadaluarsa");
         const [r] = await Promise.all([sb.rpc("riwayat_siswa"), muatPeringkat()]);
         if (batal) return;
         setProfil(p as Profil);
