@@ -1,5 +1,7 @@
 "use client";
 
+import LoadingAnimasi from "@/components/ui/loading-animasi";
+
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -452,9 +454,7 @@ export default function GuruDashboard() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
-        Memuat dashboard...
-      </div>
+      <LoadingAnimasi />
     );
   }
 

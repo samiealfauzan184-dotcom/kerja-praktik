@@ -1,5 +1,7 @@
 "use client";
 
+import LoadingAnimasi from "@/components/ui/loading-animasi";
+
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -124,7 +126,7 @@ function NilaiEsai() {
         <h1 className="mt-3 text-2xl font-bold">Nilai esai{data ? `: ${data.judul}` : ""}</h1>
 
         {galat && <p role="alert" className="mt-4 text-sm text-red-700">{galat}</p>}
-        {!data && !galat && <p className="mt-4 text-sm">Memuat jawaban...</p>}
+        {!data && !galat && <LoadingAnimasi kecil />}
         {data && data.soal.length === 0 && <p className="mt-4 text-sm">Kuis ini tidak punya soal esai.</p>}
         {data && data.soal.length > 0 && data.siswa.length === 0 && (
           <p className="mt-4 text-sm">Belum ada siswa yang mengerjakan.</p>
@@ -144,7 +146,7 @@ function NilaiEsai() {
 
 export default function NilaiEsaiPage() {
   return (
-    <Suspense fallback={<p className="p-6 text-sm">Memuat jawaban...</p>}>
+    <Suspense fallback={<LoadingAnimasi kecil />}>
       <NilaiEsai />
     </Suspense>
   );

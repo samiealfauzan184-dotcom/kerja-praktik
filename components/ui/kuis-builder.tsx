@@ -1,4 +1,6 @@
-﻿"use client";
+"use client";
+
+import LoadingAnimasi from "@/components/ui/loading-animasi";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -300,9 +302,7 @@ export default function KuisBuilder() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
-        Memuat...
-      </div>
+      <LoadingAnimasi />
     );
   }
 

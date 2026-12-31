@@ -1,5 +1,7 @@
 "use client";
 
+import LoadingAnimasi from "@/components/ui/loading-animasi";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { DEFAULT, IKON, resetKonten, type Fasilitas, type Jurusan, type Situs } from "@/lib/konten";
@@ -771,7 +773,7 @@ function PanelSitus() {
     setOk(true);
   };
 
-  if (!siap) return <p className="text-sm text-muted-foreground">Memuat...</p>;
+  if (!siap) return <LoadingAnimasi kecil />;
 
   return (
     <form

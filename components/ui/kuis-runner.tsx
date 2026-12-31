@@ -1,5 +1,7 @@
 "use client";
 
+import LoadingAnimasi from "@/components/ui/loading-animasi";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -198,9 +200,7 @@ export default function KuisRunner() {
       <main className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 py-10 text-slate-900">
         <div className={cn(kartu, "w-full max-w-xl p-8 text-center")}>
           {(fase === "memuat" || fase === "kirim") && (
-            <p className="text-sm text-slate-500">
-              {fase === "kirim" ? "Mengirim dan menilai jawabanmu..." : "Memuat kuis..."}
-            </p>
+            <LoadingAnimasi kecil teks={fase === "kirim" ? "Mengirim dan menilai jawabanmu..." : "Memuat kuis..."} />
           )}
 
           {(fase === "galat" || fase === "gagal") && (

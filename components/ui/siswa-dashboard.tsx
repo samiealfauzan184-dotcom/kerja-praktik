@@ -1,5 +1,7 @@
 "use client";
 
+import LoadingAnimasi from "@/components/ui/loading-animasi";
+
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -139,9 +141,7 @@ export default function SiswaDashboard() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-sm text-slate-500">
-        Memuat dashboard...
-      </div>
+      <LoadingAnimasi />
     );
   }
 
