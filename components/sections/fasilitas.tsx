@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useKonten } from "@/lib/konten";
 import GaleriFasilitas from "./galeri-fasilitas";
 
@@ -20,7 +19,7 @@ export default function Fasilitas() {
   const { fasilitas: daftar } = useKonten();
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  const [playing] = useState(true);
   const [hovered, setHovered] = useState(false);
   const reducedMotion = useSyncExternalStore(subscribeMotion, () => window.matchMedia(MOTION_QUERY).matches, () => false);
   const [buka, setBuka] = useState<(typeof daftar)[number] | null>(null);
@@ -99,34 +98,6 @@ export default function Fasilitas() {
               Sarana dan prasarana yang kami siapkan agar setiap siswa dapat
               belajar, berpraktik, dan berkembang dengan optimal.
             </p>
-          </div>
-
-          {/* Kontrol */}
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPlaying((p) => !p)}
-              aria-label={playing ? "Jeda otomatis geser" : "Putar otomatis geser"}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-            >
-              {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={prev}
-              aria-label="Fasilitas sebelumnya"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 transition hover:bg-emerald-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={next}
-              aria-label="Fasilitas berikutnya"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500 text-white shadow-md shadow-emerald-200 transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
           </div>
         </div>
 

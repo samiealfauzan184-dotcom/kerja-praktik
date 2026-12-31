@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { getSupabase } from "@/lib/supabase";
 
 const BATAS = 3;
 
-export default function AntiCurang({ kunci, onBatas }: { kunci: string; onBatas: () => void }) {
+type Props = { kuisId: number; kunci: string; onBatas: () => void };
+
+export default function AntiCurang({ kuisId, kunci, onBatas }: Props) {
   const [jumlah, setJumlah] = useState(() => {
     try {
       return Number(localStorage.getItem(kunci)) || 0;
@@ -19,6 +22,24 @@ export default function AntiCurang({ kunci, onBatas }: { kunci: string; onBatas:
   const hitung = useRef(jumlah);
   const terakhir = useRef(0);
 
+  // Ambil hitungan dari server, jadi menghapus data browser tidak mereset
+  useEffect(() => {
+    let batal = false;
+    getSupabase()
+      .from("percobaan")
+      .select("pelanggaran")
+      .eq("kuis_id", kuisId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (batal || !data || data.pelanggaran <= hitung.current) return;
+        hitung.current = data.pelanggaran;
+        setJumlah(data.pelanggaran);
+      });
+    return () => {
+      batal = true;
+    };
+  }, [kuisId]);
+
   useEffect(() => {
     const langgar = () => {
       if (Date.now() - terakhir.current < 1500) return;
@@ -29,6 +50,15 @@ export default function AntiCurang({ kunci, onBatas }: { kunci: string; onBatas:
       } catch {}
       setJumlah(hitung.current);
       setPeringatan(true);
+      getSupabase()
+        .rpc("catat_pelanggaran", { p_kuis_id: kuisId, p_jumlah: hitung.current })
+        .then(({ data, error }) => {
+          if (error) return console.error("Gagal mencatat pelanggaran:", error.message);
+          if (typeof data === "number" && data > hitung.current) {
+            hitung.current = data;
+            setJumlah(data);
+          }
+        });
     };
     const tab = () => {
       if (document.hidden) langgar();
@@ -54,7 +84,7 @@ export default function AntiCurang({ kunci, onBatas }: { kunci: string; onBatas:
       dilarang.forEach((n) => document.removeEventListener(n, cegah));
       document.body.style.userSelect = "";
     };
-  }, [kunci]);
+  }, [kunci, kuisId]);
 
   useEffect(() => {
     if (jumlah >= BATAS) onBatas();

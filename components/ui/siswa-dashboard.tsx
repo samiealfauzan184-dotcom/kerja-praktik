@@ -1,9 +1,11 @@
 "use client";
 
+import LoadingAnimasi from "@/components/ui/loading-animasi";
+
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight, Award, BadgeCheck, Calendar, Clock, LockKeyhole, LogOut,
+  Award, BadgeCheck, Calendar, Clock, LockKeyhole, LogOut,
   PenLine, Star, TrendingDown, TrendingUp, TriangleAlert, X,
 } from "lucide-react";
 import Logo from "@/components/ui/logo-sekolah";
@@ -82,6 +84,7 @@ export default function SiswaDashboard() {
           return router.replace("/login");
         }
         if (p.peran === "guru") return router.replace("/guru");
+        await sb.rpc("selesaikan_kadaluarsa");
         const [r] = await Promise.all([sb.rpc("riwayat_siswa"), muatPeringkat()]);
         if (batal) return;
         setProfil(p as Profil);
@@ -139,9 +142,7 @@ export default function SiswaDashboard() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-sm text-slate-500">
-        Memuat dashboard...
-      </div>
+      <LoadingAnimasi />
     );
   }
 
@@ -203,7 +204,6 @@ export default function SiswaDashboard() {
           className={cn("group inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-white px-8 font-bold text-green-800 shadow-lg transition hover:-translate-y-0.5 hover:bg-green-50 active:translate-y-0 disabled:opacity-60", fokus)}
         >
           {cek ? "Memeriksa..." : "Lanjut"}
-          {!cek && <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />}
         </button>
       </div>
     </form>

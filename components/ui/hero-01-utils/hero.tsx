@@ -1,10 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
   Award,
   CheckCircle2,
   Fish,
@@ -170,7 +169,6 @@ export default function HeroSection() {
               onClick={() => router.push("/login")}
             >
               Login
-              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
             </OriginButton>
             <OriginButton
               className="h-12 rounded-full px-8 text-base"
@@ -299,7 +297,6 @@ export default function HeroSection() {
                       className="hero-pop shrink-0 gap-2 rounded-full bg-emerald-500 text-white hover:bg-emerald-600"
                     >
                       {index === soal.length - 1 ? "Lihat Hasil" : "Lanjut"}
-                      <ArrowRight className="h-4 w-4" />
                     </Button>
                   )}
                 </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import LoadingAnimasi from "@/components/ui/loading-animasi";
+
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -452,9 +454,7 @@ export default function GuruDashboard() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
-        Memuat dashboard...
-      </div>
+      <LoadingAnimasi />
     );
   }
 
@@ -965,6 +965,13 @@ export default function GuruDashboard() {
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs text-muted-foreground">{tanggalPendek(k.created_at)}</span>
                         <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => router.push(`/guru/kuis/${k.id}/edit`)}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 px-4 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500 hover:text-white"
+                          >
+                            Edit
+                          </button>
                           {k.peserta > 0 && (
                             <button
                               type="button"

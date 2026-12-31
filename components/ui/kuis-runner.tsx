@@ -1,11 +1,14 @@
 "use client";
 
+import LoadingAnimasi from "@/components/ui/loading-animasi";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
-  AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Clock, Send, TriangleAlert,
+  AlertCircle, CheckCircle2, Clock, Send, TriangleAlert,
 } from "lucide-react";
 import AntiCurang from "@/components/ui/anti-curang";
+import SimpanDraf from "@/components/ui/simpan-draf";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -198,9 +201,7 @@ export default function KuisRunner() {
       <main className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 py-10 text-slate-900">
         <div className={cn(kartu, "w-full max-w-xl p-8 text-center")}>
           {(fase === "memuat" || fase === "kirim") && (
-            <p className="text-sm text-slate-500">
-              {fase === "kirim" ? "Mengirim dan menilai jawabanmu..." : "Memuat kuis..."}
-            </p>
+            <LoadingAnimasi kecil teks={fase === "kirim" ? "Mengirim dan menilai jawabanmu..." : "Memuat kuis..."} />
           )}
 
           {(fase === "galat" || fase === "gagal") && (
@@ -232,7 +233,7 @@ export default function KuisRunner() {
               <div className="mt-6 flex justify-between">
                 <button type="button" onClick={() => router.push("/siswa")} className={putih}>Kembali</button>
                 <button type="button" onClick={mulai} className={hijau}>
-                  {info.sudah_mulai ? "Lanjutkan" : "Mulai"} <ArrowRight className="h-4 w-4" />
+                  {info.sudah_mulai ? "Lanjutkan" : "Mulai"} 
                 </button>
               </div>
             </>
@@ -356,7 +357,7 @@ export default function KuisRunner() {
 
           <div className="flex flex-wrap justify-between gap-3 border-t border-slate-200 p-5">
             <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)} className={putih}>
-              <ArrowLeft className="h-4 w-4" /> Sebelumnya
+               Sebelumnya
             </button>
             <div className="flex flex-wrap gap-3">
               <button
@@ -371,7 +372,7 @@ export default function KuisRunner() {
                 Lewati
               </button>
               <button type="button" disabled={terakhir} onClick={() => setIndex(index + 1)} className={hijau}>
-                Selanjutnya <ArrowRight className="h-4 w-4" />
+                Selanjutnya 
               </button>
             </div>
           </div>
@@ -418,7 +419,8 @@ export default function KuisRunner() {
         </aside>
       </main>
 
-      <AntiCurang kunci={`curang-${kuisId}-${profil?.identitas ?? profil?.nama}`} onBatas={() => void kirim(jawaban)} />
+      <SimpanDraf kuisId={kuisId} jawaban={jawaban} />
+      <AntiCurang kuisId={kuisId} kunci={`curang-${kuisId}-${profil?.identitas ?? profil?.nama}`} onBatas={() => void kirim(jawaban)} />
       {konfirmasi && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div role="dialog" aria-modal="true" aria-label="Konfirmasi" className="w-full max-w-sm rounded-xl bg-white p-6">

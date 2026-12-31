@@ -1,3 +1,4 @@
+import LoadingAnimasi from "@/components/ui/loading-animasi";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import KuisRunner from "@/components/ui/kuis-runner";
@@ -10,9 +11,7 @@ export default function KerjakanKuisPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-          Memuat...
-        </div>
+        <LoadingAnimasi />
       }
     >
       <KuisRunner />
