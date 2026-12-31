@@ -131,7 +131,7 @@ function GambarField({
         <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-100 bg-emerald-50/50 text-xs text-muted-foreground">
           {value ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={value} alt="" className="h-full w-full object-cover" />
+            <img src={value} alt="" className="h-full w-full object-contain" />
           ) : (
             "Belum ada foto"
           )}
@@ -174,6 +174,44 @@ function GambarField({
   );
 }
 
+function GaleriField({ nilai, onChange }: { nilai: string[]; onChange: (v: string[]) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  const pilih = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    setBusy(true);
+    setErr("");
+    const hasil = [...nilai];
+    try {
+      for (const file of files) hasil.push(await unggah(file, "fasilitas"));
+    } catch (x) {
+      setErr(x instanceof Error ? x.message : "Gagal mengunggah.");
+    }
+    onChange(hasil);
+    setBusy(false);
+  };
+
+  return (
+    <div className="text-sm">
+      <span className="mb-1.5 block font-medium">Foto galeri (bisa pilih banyak)</span>
+      <div className="mb-2 flex flex-wrap gap-2">
+        {nilai.map((url) => (
+          <div key={url} className="relative h-20 w-24 overflow-hidden rounded-xl border border-emerald-100">
+            <img src={url} alt="" className="h-full w-full object-contain" />
+            <button type="button" aria-label="Hapus foto" onClick={() => onChange(nilai.filter((u) => u !== url))} className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white">
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        ))}
+      </div>
+      <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={pilih} disabled={busy} />
+      {busy && <p className="mt-1 text-xs">Mengunggah...</p>}
+      {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
+    </div>
+  );
+}
 function Galat({ teks }: { teks: string }) {
   if (!teks) return null;
   return (
@@ -186,6 +224,7 @@ function Galat({ teks }: { teks: string }) {
 /* ───────── Fasilitas ───────── */
 
 type FForm = {
+  galeri: string[];
   id?: number;
   judul: string;
   deskripsi: string;
@@ -216,12 +255,13 @@ function PanelFasilitas() {
   }, []);
 
   useEffect(() => {
-    void muat();
+    const t = setTimeout(() => void muat(), 0);
+    return () => clearTimeout(t);
   }, [muat]);
 
   const baru = () => {
     setFormError("");
-    setForm({ judul: "", deskripsi: "", ikon: "Monitor", gambar: null, urutan: daftar.length + 1 });
+    setForm({ judul: "", deskripsi: "", ikon: "Monitor", gambar: null, galeri: [], urutan: daftar.length + 1 });
   };
 
   const ubah = (f: Fasilitas) => {
@@ -231,7 +271,7 @@ function PanelFasilitas() {
       judul: f.judul,
       deskripsi: f.deskripsi,
       ikon: f.ikon,
-      gambar: f.gambar,
+      gambar: f.gambar, galeri: f.galeri ?? [],
       urutan: f.urutan,
     });
   };
@@ -245,7 +285,7 @@ function PanelFasilitas() {
       judul: form.judul.trim(),
       deskripsi: form.deskripsi.trim(),
       ikon: form.ikon,
-      gambar: form.gambar,
+      gambar: form.gambar, galeri: form.galeri,
       urutan: form.urutan,
     };
     const sb = getSupabase();
@@ -263,7 +303,7 @@ function PanelFasilitas() {
     if (!window.confirm(`Hapus fasilitas "${f.judul}"?`)) return;
     const { error: err } = await getSupabase().from("fasilitas").delete().eq("id", f.id);
     if (err) return setError(`Gagal menghapus: ${err.message}`);
-    await hapusFile(f.gambar);
+    await hapusFile(f.gambar); await Promise.all((f.galeri ?? []).map(hapusFile));
     resetKonten();
     await muat();
   };
@@ -289,7 +329,6 @@ function PanelFasilitas() {
       ) : (
         <ul className="space-y-3">
           {daftar.map((f) => {
-            const Icon = IKON[f.ikon] ?? IKON.Monitor;
             return (
               <li
                 key={f.id}
@@ -298,9 +337,9 @@ function PanelFasilitas() {
                 <div className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-100 text-emerald-600">
                   {f.gambar ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={f.gambar} alt="" className="h-full w-full object-cover" />
+                    <img src={f.gambar} alt="" className="h-full w-full object-contain" />
                   ) : (
-                    <Icon className="h-7 w-7" />
+                    <span className="text-xs">Tanpa foto</span>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -354,19 +393,6 @@ function PanelFasilitas() {
               />
             </Kolom>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Kolom label="Ikon">
-                <select
-                  value={form.ikon}
-                  onChange={(e) => setForm({ ...form, ikon: e.target.value })}
-                  className={field}
-                >
-                  {Object.keys(IKON).map((k) => (
-                    <option key={k} value={k}>
-                      {k}
-                    </option>
-                  ))}
-                </select>
-              </Kolom>
               <Kolom label="Nomor urut">
                 <input
                   type="number"
@@ -381,7 +407,7 @@ function PanelFasilitas() {
               folder="fasilitas"
               value={form.gambar}
               onChange={(url) => setForm({ ...form, gambar: url })}
-            />
+            /><GaleriField nilai={form.galeri} onChange={(galeri) => setForm((x) => x && { ...x, galeri })} />
             {formError && (
               <p role="alert" className="text-sm text-red-600">
                 {formError}
@@ -437,7 +463,8 @@ function PanelJurusan() {
   }, []);
 
   useEffect(() => {
-    void muat();
+    const t = setTimeout(() => void muat(), 0);
+    return () => clearTimeout(t);
   }, [muat]);
 
   const baru = () => {
@@ -528,7 +555,7 @@ function PanelJurusan() {
               >
                 {j.foto && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={j.foto} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  <img src={j.foto} alt="" className="absolute inset-0 h-full w-full object-contain" />
                 )}
                 {j.foto || j.logo ? (
                   <span className="absolute left-1 top-1 flex h-8 w-8 items-center justify-center overflow-hidden rounded-md bg-white text-[9px] font-black text-emerald-800">
@@ -628,7 +655,7 @@ function PanelJurusan() {
             >
               {form.foto && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={form.foto} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                <img src={form.foto} alt="" className="absolute inset-0 h-full w-full object-contain" />
               )}
               {form.foto || form.logo ? (
                 <span className="absolute left-2 top-2 flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-white text-sm font-black text-emerald-800">
@@ -837,3 +864,4 @@ export default function AdminLanding() {
     </section>
   );
 }
+

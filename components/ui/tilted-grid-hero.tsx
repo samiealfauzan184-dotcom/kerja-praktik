@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -29,11 +29,11 @@ function measure(
   tile: number,
   aspect: number,
   gap: number,
-  bend: number,
+  bend: number, maxWidth: number,
 ) {
   const h = Math.min(
     (tile / 100) * height,
-    ((MAX_WIDTH / 100) * width) / aspect,
+    ((maxWidth / 100) * width) / aspect,
   );
   const radius = width * arc(bend);
   if (!(h > 0) || !(radius > 0))
@@ -74,6 +74,7 @@ export type TiltedGridHeroProps = {
   axis?: number;
   /** Seberapa melengkung ujung baris (derajat, 5–85). @default 80 */
   curve?: number;
+  maxWidth?: number;
   /** Lebar pudar di tiap ujung, persen dari lebar hero. @default 12 */
   fade?: number;
   /** Jalan otomatis. @default true */
@@ -94,6 +95,7 @@ export function TiltedGridHero({
   gap = 6,
   axis = 56,
   curve = 80,
+  maxWidth = MAX_WIDTH,
   fade = 12,
   autoplay = true,
   arrows = false,
@@ -131,7 +133,7 @@ export function TiltedGridHero({
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
-      const next = measure(width, height, tileHeight, aspectRatio, gap, bend);
+      const next = measure(width, height, tileHeight, aspectRatio, gap, bend, maxWidth);
       setLayout((prev) =>
         prev?.columns === next.columns &&
         prev.sweep === next.sweep &&
@@ -142,18 +144,18 @@ export function TiltedGridHero({
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [tileHeight, aspectRatio, gap, bend]);
+  }, [tileHeight, aspectRatio, gap, bend, maxWidth]);
 
   React.useEffect(() => {
     for (const { src } of images) new Image().src = src;
   }, [images]);
 
   const { columns, sweep, unit, limit, perPx } =
-    layout ?? measure(1200, 560, tileHeight, aspectRatio, gap, bend);
+    layout ?? measure(1200, 560, tileHeight, aspectRatio, gap, bend, maxWidth);
 
   const u = (n: number) =>
     `calc(${+n.toFixed(4)} * min(${tileHeight}cqh, ${+(
-      MAX_WIDTH / aspectRatio
+      maxWidth / aspectRatio
     ).toFixed(4)}cqw))`;
 
   const r = 100 * arc(bend);

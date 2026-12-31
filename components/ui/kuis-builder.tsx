@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { OriginButton } from "@/components/ui/origin-button";
 import ImporKuis, { type SoalImpor } from "@/components/ui/impor-kuis"; 
-import KodeKuis from "@/components/ui/kode-kuis";
+import KodeKuis from "@/components/ui/kode-kuis"; import FotoSoal from "@/components/ui/foto-soal";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -47,9 +47,8 @@ type Soal = {
   pertanyaan: string;
   pilihan: string[];
   kunci: number[];
-  isian: string;
+  isian: string; gambar?: string | null;
   poin: number;
-  waktu: number;
 };
 
 const HURUF = ["A", "B", "C", "D", "E", "F"];
@@ -68,7 +67,6 @@ function soalBaru(tipe: Tipe): Soal {
     kunci: [],
     isian: "",
     poin: 10,
-    waktu: 30,
   };
 }
 
@@ -81,7 +79,7 @@ function cekSoal(s: Soal): string | null {
   }
   if (s.tipe === "benar_salah" && s.kunci.length !== 1)
     return "Pilih jawaban yang benar: Benar atau Salah.";
-  if (s.tipe === "isian" && !s.isian.split(",").some((x) => x.trim()))
+  if (s.tipe === "isian" && !s.isian.split(";").some((x) => x.trim()))
     return "Isi minimal satu jawaban yang benar.";
   return null;
 }
@@ -151,7 +149,7 @@ export default function KuisBuilder() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [impor, setImpor] = useState(false);
-  const [durasi, setDurasi] = useState<number | null>(null); // menit, null = tanpa batas
+  const [durasi, setDurasi] = useState<number | null>(60); // menit
   const [kodeBaru, setKodeBaru] = useState<{ kode: string; sampai: string } | null>(null);
 
   useEffect(() => {
@@ -244,6 +242,10 @@ export default function KuisBuilder() {
       setPengaturan(true);
       return setError("Judul kuis wajib diisi.");
     }
+    if (!durasi) {
+      setPengaturan(true);
+      return setError("Waktu ujian wajib diisi.");
+    }
     for (let i = 0; i < soal.length; i++) {
       const msg = cekSoal(soal[i]);
       if (msg) {
@@ -279,12 +281,11 @@ export default function KuisBuilder() {
       pilihan: s.pilihan.map((p) => p.trim()),
       kunci:
         s.tipe === "isian"
-          ? s.isian.split(",").map((x) => x.trim()).filter(Boolean)
+          ? s.isian.split(";").map((x) => x.trim()).filter(Boolean)
           : s.tipe === "esai"
             ? []
             : [...s.kunci].sort((a, b) => a - b),
-      poin: s.poin,
-      waktu: s.waktu,
+      poin: s.poin, gambar: s.gambar ?? null,
     }));
 
     const { error: e2 } = await supabase.from("soal").insert(rows);
@@ -312,7 +313,7 @@ export default function KuisBuilder() {
     <div className="flex min-h-dvh flex-col bg-gradient-to-b from-emerald-50/70 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-background dark:to-background">
       {/* Bar atas */}
       <header className="sticky top-0 z-30 border-b border-emerald-100 bg-white/85 backdrop-blur dark:bg-background/80">
-        <div className="flex items-center gap-3 px-4 py-3 sm:px-8">
+        <div className="flex flex-wrap items-center gap-2 px-3 py-3 sm:gap-3 sm:px-8">
           <button
             type="button"
             onClick={() => router.push("/guru")}
@@ -367,7 +368,7 @@ export default function KuisBuilder() {
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-6 p-4 sm:p-8 lg:grid-cols-[260px_1fr]">
+      <div className="mx-auto grid grid-cols-1 w-full max-w-6xl flex-1 gap-6 p-4 sm:p-8 lg:grid-cols-[260px_1fr]">
         {/* Daftar soal */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <h2 className="mb-3 text-sm font-semibold">Daftar soal ({soal.length})</h2>
@@ -558,6 +559,7 @@ export default function KuisBuilder() {
                 />
               </label>
 
+              <FotoSoal key={soalAktif.uid} url={soalAktif.gambar ?? null} onUbah={(gambar) => ubah({ gambar })} />
               {punyaPilihan(soalAktif.tipe) && (
                 <div>
                   <p className="mb-1.5 text-sm font-medium">
@@ -654,7 +656,7 @@ export default function KuisBuilder() {
                   <input
                     value={soalAktif.isian}
                     onChange={(e) => ubah({ isian: e.target.value })}
-                    placeholder="Contoh: Switch, Network Switch"
+                    placeholder="Contoh: Switch; Network Switch"
                     className={cn(field, "h-11")}
                   />
                   <span className="mt-1 block text-xs text-muted-foreground">
@@ -681,20 +683,6 @@ export default function KuisBuilder() {
                     {[5, 10, 20, 50].map((n) => (
                       <option key={n} value={n}>
                         {n} poin
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-sm">
-                  <span className="mb-1.5 block font-medium">Waktu menjawab</span>
-                  <select
-                    value={soalAktif.waktu}
-                    onChange={(e) => ubah({ waktu: Number(e.target.value) })}
-                    className={cn(field, "h-11")}
-                  >
-                    {[10, 20, 30, 60, 120, 300].map((n) => (
-                      <option key={n} value={n}>
-                        {n >= 60 ? `${n / 60} menit` : `${n} detik`}
                       </option>
                     ))}
                   </select>
@@ -726,7 +714,7 @@ export default function KuisBuilder() {
             aria-modal="true"
             aria-label="Pengaturan kuis"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-emerald-100 bg-white p-6 shadow-2xl dark:bg-card"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-emerald-100 bg-white p-6 shadow-2xl dark:bg-card"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold">Pengaturan kuis</h2>
@@ -778,7 +766,7 @@ export default function KuisBuilder() {
               <div className="mt-4 text-sm">
               <span className="mb-1.5 block font-medium">Batas waktu ujian</span>
               <div className="flex flex-wrap gap-2">
-                {[null, 30, 45, 60, 90, 120].map((m) => (
+                {[30, 45, 60, 90, 120].map((m) => (
                   <button
                     key={m ?? "tanpa"}
                     type="button"

@@ -13,6 +13,7 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  PenLine,
   Plus,
   Search,
   ShieldCheck,
@@ -69,7 +70,7 @@ const STATUS_STYLE: Record<Status, string> = {
 };
 
 const kartu =
-  "rounded-2xl border border-emerald-100/70 bg-white shadow-sm dark:bg-card";
+  "rounded-xl border border-slate-200 bg-white shadow-sm";
 
 function nilaiColor(n: number) {
   if (n >= 80) return "text-emerald-600";
@@ -472,8 +473,19 @@ export default function GuruDashboard() {
     .toUpperCase();
 
   return (
-    <div className="min-h-dvh bg-gradient-to-br from-emerald-50 via-white to-emerald-50/60 p-3 sm:p-6 dark:from-emerald-950/30 dark:via-background dark:to-background">
-      <div className="mx-auto flex max-w-[1500px] gap-6">
+    <div className="min-h-dvh bg-slate-50 text-slate-800">
+      <header className="border-b-[6px] border-yellow-400 bg-linear-to-r from-emerald-900 to-emerald-600 text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+          <div>
+            <p className="text-lg font-bold uppercase">Dashboard Guru</p>
+            <p className="text-sm text-emerald-100">SMKN P 1 Sukaraja</p>
+          </div>
+          <div className="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm">
+            {namaGuru}
+          </div>
+        </div>
+      </header>
+      <div className="mx-auto flex max-w-7xl gap-5 px-4 py-6">
         {/* Sidebar desktop */}
         <aside
           className={cn(
@@ -481,7 +493,7 @@ export default function GuruDashboard() {
             "sticky top-6 hidden h-[calc(100dvh-3rem)] w-56 shrink-0 flex-col lg:flex"
           )}
         >
-          <div className="flex items-center gap-3 border-b border-emerald-100/70 px-4 py-4">
+          <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-4">
             <Logo
               src="/logo-smkn-1-sukaraja.jpg"
               alt="Lambang SMKN Pertanian 1 Sukaraja"
@@ -505,8 +517,8 @@ export default function GuruDashboard() {
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
                   tab === t.id
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "text-slate-600 hover:bg-slate-50 dark:text-muted-foreground"
+                    ? "bg-emerald-600 font-bold text-white"
+                    : "text-slate-600 hover:bg-slate-50"
                 )}
               >
                 <t.icon className="h-4 w-4" />
@@ -516,14 +528,14 @@ export default function GuruDashboard() {
             <button
               type="button"
               onClick={() => router.push("/guru/kuis/baru")}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-muted-foreground"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               <Plus className="h-4 w-4" />
               Buat Kuis
             </button>
           </nav>
 
-          <div className="border-t border-emerald-100/70 p-3">
+          <div className="border-t border-slate-100 p-3">
             <button
               type="button"
               onClick={keluar}
@@ -563,7 +575,7 @@ export default function GuruDashboard() {
                 </span>
               </div>
 
-              <div className="hidden items-center gap-2 rounded-xl border border-emerald-100 px-3 py-2 text-sm font-medium text-slate-700 lg:flex dark:text-foreground">
+              <div className="hidden items-center gap-2 rounded-xl border border-emerald-100 px-3 py-2 text-sm font-medium text-slate-700 lg:flex">
                 <CalendarDays className="h-4 w-4 text-emerald-600" />
                 {hariIni}
               </div>
@@ -574,7 +586,7 @@ export default function GuruDashboard() {
                   onClick={() => setMenuOpen((o) => !o)}
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
-                  className="flex items-center gap-2.5 rounded-xl border border-emerald-100 bg-white px-2.5 py-1.5 text-left transition hover:border-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:bg-card"
+                  className="flex items-center gap-2.5 rounded-xl border border-emerald-100 bg-white px-2.5 py-1.5 text-left transition hover:border-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">
                     {inisial || "G"}
@@ -591,7 +603,7 @@ export default function GuruDashboard() {
                 {menuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-full z-40 mt-2 w-52 overflow-hidden rounded-xl border border-emerald-100 bg-white p-1.5 shadow-lg dark:bg-card"
+                    className="absolute right-0 top-full z-40 mt-2 w-52 overflow-hidden rounded-xl border border-emerald-100 bg-white p-1.5 shadow-lg"
                   >
                     {isAdmin && (
                       <button
@@ -620,7 +632,7 @@ export default function GuruDashboard() {
           </header>
 
           {/* Menu HP/tablet */}
-          <nav aria-label="Menu dashboard" className="flex gap-2 overflow-x-auto lg:hidden">
+          <nav aria-label="Menu dashboard" className="flex flex-wrap gap-2 lg:hidden">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -630,7 +642,7 @@ export default function GuruDashboard() {
                 className={cn(
                   "flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition",
                   tab === t.id
-                    ? "bg-emerald-500 text-white"
+                    ? "bg-emerald-600 text-white"
                     : "bg-white text-emerald-700 ring-1 ring-emerald-200"
                 )}
               >
@@ -667,7 +679,7 @@ export default function GuruDashboard() {
           {/* ????????? Dashboard ????????? */}
           {tab === "ringkasan" && (
             <>
-              <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-300 px-6 py-6 text-white shadow-sm">
+              <section className="relative overflow-hidden rounded-xl border-2 border-yellow-400 bg-emerald-900 px-6 py-6 text-white shadow-sm">
                 <ShieldCheck
                   aria-hidden="true"
                   className="pointer-events-none absolute -right-6 -top-4 h-56 w-56 text-white/15"
@@ -718,7 +730,7 @@ export default function GuruDashboard() {
                     </div>
                     <MiniBars data={stat.perJurusan} />
                   </div>
-                  <p className="mt-3 border-t border-emerald-100/70 pt-3 text-xs text-muted-foreground">
+                  <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-muted-foreground">
                     {stat.sudah} siswa sudah mengerjakan kuis
                   </p>
                 </div>
@@ -736,7 +748,7 @@ export default function GuruDashboard() {
                     </div>
                     <Sparkline data={sparkKuis} />
                   </div>
-                  <p className="mt-3 border-t border-emerald-100/70 pt-3 text-xs text-muted-foreground">
+                  <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-muted-foreground">
                     {stat.aktif} Aktif &bull; {stat.draf} Draf &bull; {stat.selesai} Selesai
                   </p>
                 </div>
@@ -754,7 +766,7 @@ export default function GuruDashboard() {
                     </div>
                     <Sparkline data={sparkSiswa} />
                   </div>
-                  <p className="mt-3 border-t border-emerald-100/70 pt-3 text-xs text-muted-foreground">
+                  <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-muted-foreground">
                     Dari {stat.dinilai} kuis yang sudah dikerjakan
                   </p>
                 </div>
@@ -769,7 +781,7 @@ export default function GuruDashboard() {
                       <p className="text-2xl font-bold">{stat.jurusanKuis.length} Jurusan</p>
                     </div>
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-emerald-100/70 pt-3">
+                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
                     {stat.jurusanKuis.length === 0 ? (
                       <span className="text-xs text-muted-foreground">Belum ada kuis</span>
                     ) : (
@@ -786,7 +798,7 @@ export default function GuruDashboard() {
                 </div>
               </div>
 
-              <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_320px]">
                 <section className={cn(kartu, "p-5")}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="font-semibold">Tren Rata-rata Nilai per Kuis</h2>
@@ -838,23 +850,23 @@ export default function GuruDashboard() {
                   </button>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[560px] text-left text-sm">
-                    <thead className="border-y border-emerald-100/70 bg-slate-50/70 text-xs text-slate-600 dark:bg-muted/40">
+                  <table className="w-full sm:min-w-[560px] text-left text-sm">
+                    <thead className="border-y border-slate-100 bg-slate-50/70 text-xs text-slate-600">
                       <tr>
-                        <th className="px-5 py-2.5 font-semibold">Kuis</th>
-                        <th className="px-5 py-2.5 font-semibold">Jurusan</th>
-                        <th className="px-5 py-2.5 font-semibold">Dibuat</th>
-                        <th className="px-5 py-2.5 font-semibold">Status</th>
-                        <th className="px-5 py-2.5 text-right font-semibold">Peserta</th>
+                        <th className="px-2 py-2.5 sm:px-5 font-semibold">Kuis</th>
+                        <th className="px-2 py-2.5 sm:px-5 font-semibold">Jurusan</th>
+                        <th className="px-2 py-2.5 sm:px-5 font-semibold">Dibuat</th>
+                        <th className="px-2 py-2.5 sm:px-5 font-semibold">Status</th>
+                        <th className="px-2 py-2.5 sm:px-5 text-right font-semibold">Peserta</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-emerald-50">
                       {kuis.slice(0, 5).map((k) => (
                         <tr key={k.id} className="transition hover:bg-emerald-50/40">
-                          <td className="px-5 py-3 font-medium">{k.judul}</td>
-                          <td className="px-5 py-3 text-muted-foreground">{k.jurusan}</td>
-                          <td className="px-5 py-3 text-muted-foreground">{tanggalPendek(k.created_at)}</td>
-                          <td className="px-5 py-3">
+                          <td className="px-2 py-3 sm:px-5 font-medium">{k.judul}</td>
+                          <td className="px-2 py-3 sm:px-5 text-muted-foreground">{k.jurusan}</td>
+                          <td className="px-2 py-3 sm:px-5 text-muted-foreground">{tanggalPendek(k.created_at)}</td>
+                          <td className="px-2 py-3 sm:px-5">
                             <span
                               className={cn(
                                 "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
@@ -864,7 +876,7 @@ export default function GuruDashboard() {
                               {k.status}
                             </span>
                           </td>
-                          <td className="px-5 py-3 text-right">{k.peserta}</td>
+                          <td className="px-2 py-3 sm:px-5 text-right">{k.peserta}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -891,7 +903,7 @@ export default function GuruDashboard() {
                       className={cn(
                         "rounded-full px-4 py-1.5 text-sm font-medium transition",
                         filterJurusan === j
-                          ? "bg-emerald-500 text-white"
+                          ? "bg-emerald-600 text-white"
                           : "bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50"
                       )}
                     >
@@ -902,7 +914,7 @@ export default function GuruDashboard() {
                 <button
                   type="button"
                   onClick={() => router.push("/guru/kuis/baru")}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-white transition hover:bg-emerald-600"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border-2 border-yellow-400 bg-emerald-900 px-5 text-sm font-bold text-white transition hover:bg-emerald-800"
                 >
                   <Plus className="h-4 w-4" />
                   Buat Kuis
@@ -910,7 +922,7 @@ export default function GuruDashboard() {
               </div>
 
               {kuisTersaring.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-emerald-200 p-10 text-center text-sm text-muted-foreground">
+                <p className="rounded-xl border border-dashed border-emerald-200 p-10 text-center text-sm text-muted-foreground">
                   Tidak ada kuis yang cocok.
                 </p>
               ) : (
@@ -950,9 +962,20 @@ export default function GuruDashboard() {
                         </div>
                       </dl>
 
-                      <div className="mt-4 flex items-center justify-between">
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs text-muted-foreground">{tanggalPendek(k.created_at)}</span>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
+                          {k.peserta > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => router.push(`/guru/kuis/${k.id}/nilai`)}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 px-4 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500 hover:text-white"
+                            >
+                              <PenLine className="h-3.5 w-3.5" />
+                              Nilai Esai
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             onClick={() => setKodeAktif(k)}
@@ -1003,24 +1026,24 @@ export default function GuruDashboard() {
                 </button>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-sm">
-                  <thead className="border-y border-emerald-100/70 bg-slate-50/70 text-xs text-slate-600 dark:bg-muted/40">
+                <table className="w-full sm:min-w-[560px] text-left text-sm">
+                  <thead className="border-y border-slate-100 bg-slate-50/70 text-xs text-slate-600">
                     <tr>
-                      <th className="px-5 py-2.5 font-semibold">#</th>
-                      <th className="px-5 py-2.5 font-semibold">Nama</th>
-                      <th className="px-5 py-2.5 font-semibold">Kelas</th>
-                      <th className="px-5 py-2.5 text-center font-semibold">Kuis Selesai</th>
-                      <th className="px-5 py-2.5 text-right font-semibold">Rata-rata</th>
+                      <th className="px-2 py-2.5 sm:px-5 font-semibold">#</th>
+                      <th className="px-2 py-2.5 sm:px-5 font-semibold">Nama</th>
+                      <th className="px-2 py-2.5 sm:px-5 font-semibold">Kelas</th>
+                      <th className="px-2 py-2.5 sm:px-5 text-center font-semibold">Kuis Selesai</th>
+                      <th className="px-2 py-2.5 sm:px-5 text-right font-semibold">Rata-rata</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-emerald-50">
                     {siswaTersaring.map((s, i) => (
                       <tr key={s.id} className="transition hover:bg-emerald-50/40">
-                        <td className="px-5 py-3 text-muted-foreground">{i + 1}</td>
-                        <td className="px-5 py-3 font-medium">{s.nama}</td>
-                        <td className="px-5 py-3 text-muted-foreground">{s.kelas ?? "-"}</td>
-                        <td className="px-5 py-3 text-center">{s.kuis_selesai}</td>
-                        <td className={cn("px-5 py-3 text-right font-bold", nilaiColor(s.rata_rata))}>
+                        <td className="px-2 py-3 sm:px-5 text-muted-foreground">{i + 1}</td>
+                        <td className="px-2 py-3 sm:px-5 font-medium">{s.nama}</td>
+                        <td className="px-2 py-3 sm:px-5 text-muted-foreground">{s.kelas ?? "-"}</td>
+                        <td className="px-2 py-3 sm:px-5 text-center">{s.kuis_selesai}</td>
+                        <td className={cn("px-2 py-3 sm:px-5 text-right font-bold", nilaiColor(s.rata_rata))}>
                           {s.rata_rata}
                         </td>
                       </tr>

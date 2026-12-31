@@ -163,12 +163,6 @@ export default function HeroSection() {
             </span>
           </h1>
 
-          <p className="mx-auto mt-6 max-w-xl text-base text-muted-foreground sm:text-lg lg:mx-0">
-            Kerjakan kuis interaktif seputar pertanian dan teknologi komputer.
-            Dapatkan skor langsung, pelajari pembahasannya, dan siapkan dirimu
-            untuk ujian.
-          </p>
-
                     <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row lg:justify-start justify-center">
             <OriginButton
               className="group h-12 rounded-full border-transparent bg-emerald-500 px-8 text-base font-semibold text-white shadow-lg shadow-emerald-200 dark:bg-emerald-500 dark:text-white"

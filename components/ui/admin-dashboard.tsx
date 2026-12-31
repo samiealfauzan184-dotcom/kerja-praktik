@@ -41,7 +41,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 const kartu =
-  "rounded-2xl border border-emerald-100/70 bg-white shadow-sm dark:bg-card";
+  "rounded-xl border border-slate-200 bg-white shadow-sm";
 
 const tanggal = (iso: string) =>
   new Date(iso).toLocaleDateString("id-ID", {
@@ -261,8 +261,19 @@ export default function AdminDashboard() {
     .toUpperCase();
 
   return (
-    <div className="min-h-dvh bg-gradient-to-br from-emerald-50 via-white to-emerald-50/60 p-3 sm:p-6 dark:from-emerald-950/30 dark:via-background dark:to-background">
-      <div className="mx-auto flex max-w-[1500px] gap-6">
+    <div className="min-h-dvh bg-slate-50 text-slate-800">
+      <header className="border-b-[6px] border-yellow-400 bg-linear-to-r from-emerald-900 to-emerald-600 text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+          <div>
+            <p className="text-lg font-bold uppercase">Panel Administrator</p>
+            <p className="text-sm text-emerald-100">SMKN P 1 Sukaraja</p>
+          </div>
+          <div className="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm">
+            {nama}
+          </div>
+        </div>
+      </header>
+      <div className="mx-auto flex max-w-7xl gap-5 px-4 py-6">
         {/* Sidebar desktop */}
         <aside
           className={cn(
@@ -270,7 +281,7 @@ export default function AdminDashboard() {
             "sticky top-6 hidden h-[calc(100dvh-3rem)] w-56 shrink-0 flex-col lg:flex"
           )}
         >
-          <div className="flex items-center gap-3 border-b border-emerald-100/70 px-4 py-4">
+          <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-4">
             <Logo
               src="/logo-smkn-1-sukaraja.jpg"
               alt="Lambang SMKN Pertanian 1 Sukaraja"
@@ -294,8 +305,8 @@ export default function AdminDashboard() {
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
                   tab === t.id
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "text-slate-600 hover:bg-slate-50 dark:text-muted-foreground"
+                    ? "bg-emerald-600 font-bold text-white"
+                    : "text-slate-600 hover:bg-slate-50"
                 )}
               >
                 <t.icon className="h-4 w-4" />
@@ -310,14 +321,14 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={() => router.push("/guru")}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-muted-foreground"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               <ClipboardList className="h-4 w-4" />
               Dashboard Guru
             </button>
           </nav>
 
-          <div className="border-t border-emerald-100/70 p-3">
+          <div className="border-t border-slate-100 p-3">
             <button
               type="button"
               onClick={keluar}
@@ -357,7 +368,7 @@ export default function AdminDashboard() {
                 </span>
               </div>
 
-              <div className="hidden items-center gap-2 rounded-xl border border-emerald-100 px-3 py-2 text-sm font-medium text-slate-700 lg:flex dark:text-foreground">
+              <div className="hidden items-center gap-2 rounded-xl border border-emerald-100 px-3 py-2 text-sm font-medium text-slate-700 lg:flex">
                 <CalendarDays className="h-4 w-4 text-emerald-600" />
                 {hariIni}
               </div>
@@ -368,7 +379,7 @@ export default function AdminDashboard() {
                   onClick={() => setMenuOpen((o) => !o)}
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
-                  className="flex items-center gap-2.5 rounded-xl border border-emerald-100 bg-white px-2.5 py-1.5 text-left transition hover:border-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:bg-card"
+                  className="flex items-center gap-2.5 rounded-xl border border-emerald-100 bg-white px-2.5 py-1.5 text-left transition hover:border-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">
                     {inisial || "A"}
@@ -383,7 +394,7 @@ export default function AdminDashboard() {
                 {menuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-full z-40 mt-2 w-52 overflow-hidden rounded-xl border border-emerald-100 bg-white p-1.5 shadow-lg dark:bg-card"
+                    className="absolute right-0 top-full z-40 mt-2 w-52 overflow-hidden rounded-xl border border-emerald-100 bg-white p-1.5 shadow-lg"
                   >
                     <button
                       type="button"
@@ -410,7 +421,7 @@ export default function AdminDashboard() {
           </header>
 
           {/* Menu HP/tablet */}
-          <nav aria-label="Menu admin" className="flex gap-2 overflow-x-auto lg:hidden">
+          <nav aria-label="Menu admin" className="flex flex-wrap gap-2 lg:hidden">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -420,7 +431,7 @@ export default function AdminDashboard() {
                 className={cn(
                   "flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition",
                   tab === t.id
-                    ? "bg-emerald-500 text-white"
+                    ? "bg-emerald-600 text-white"
                     : "bg-white text-emerald-700 ring-1 ring-emerald-200"
                 )}
               >
@@ -440,7 +451,7 @@ export default function AdminDashboard() {
           {/* ????????? Dashboard ????????? */}
           {tab === "ringkasan" && (
             <>
-              <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-300 px-6 py-6 text-white shadow-sm">
+              <section className="relative overflow-hidden rounded-xl border-2 border-yellow-400 bg-emerald-900 px-6 py-6 text-white shadow-sm">
                 <ShieldCheck
                   aria-hidden="true"
                   className="pointer-events-none absolute -right-6 -top-4 h-56 w-56 text-white/15"
@@ -490,7 +501,7 @@ export default function AdminDashboard() {
                     </div>
                     <MiniBars data={stat.perBulan} />
                   </div>
-                  <p className="mt-3 border-t border-emerald-100/70 pt-3 text-xs text-muted-foreground">
+                  <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-muted-foreground">
                     Penambahan 6 bulan terakhir
                   </p>
                 </div>
@@ -505,7 +516,7 @@ export default function AdminDashboard() {
                       <p className="text-2xl font-bold">{stat.admin}</p>
                     </div>
                   </div>
-                  <p className="mt-3 border-t border-emerald-100/70 pt-3 text-xs text-muted-foreground">
+                  <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-muted-foreground">
                     Akun dengan akses penuh
                   </p>
                 </div>
@@ -520,7 +531,7 @@ export default function AdminDashboard() {
                       <p className="text-2xl font-bold">{stat.biasa}</p>
                     </div>
                   </div>
-                  <p className="mt-3 border-t border-emerald-100/70 pt-3 text-xs text-muted-foreground">
+                  <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-muted-foreground">
                     Mengelola kuis dan nilai siswa
                   </p>
                 </div>
@@ -535,7 +546,7 @@ export default function AdminDashboard() {
                       <p className="text-2xl font-bold">{stat.baru}</p>
                     </div>
                   </div>
-                  <p className="mt-3 border-t border-emerald-100/70 pt-3 text-xs text-muted-foreground">
+                  <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-muted-foreground">
                     Guru yang baru ditambahkan
                   </p>
                 </div>
@@ -553,24 +564,24 @@ export default function AdminDashboard() {
                   </button>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[520px] text-left text-sm">
-                    <thead className="border-y border-emerald-100/70 bg-slate-50/70 text-xs text-slate-600 dark:bg-muted/40">
+                  <table className="w-full sm:min-w-[520px] text-left text-sm">
+                    <thead className="border-y border-slate-100 bg-slate-50/70 text-xs text-slate-600">
                       <tr>
-                        <th className="px-5 py-2.5 font-semibold">Nama</th>
-                        <th className="px-5 py-2.5 font-semibold">NIP</th>
-                        <th className="px-5 py-2.5 font-semibold">Peran</th>
-                        <th className="px-5 py-2.5 font-semibold">Dibuat</th>
+                        <th className="px-2 py-2.5 sm:px-5 font-semibold">Nama</th>
+                        <th className="px-2 py-2.5 sm:px-5 font-semibold">NIP</th>
+                        <th className="px-2 py-2.5 sm:px-5 font-semibold">Peran</th>
+                        <th className="px-2 py-2.5 sm:px-5 font-semibold">Dibuat</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-emerald-50">
                       {guru.slice(0, 5).map((g) => (
                         <tr key={g.id} className="transition hover:bg-emerald-50/40">
-                          <td className="px-5 py-3 font-medium">{g.nama}</td>
-                          <td className="px-5 py-3 text-muted-foreground">{g.identitas ?? "-"}</td>
-                          <td className="px-5 py-3">
+                          <td className="px-2 py-3 sm:px-5 font-medium">{g.nama}</td>
+                          <td className="px-2 py-3 sm:px-5 text-muted-foreground">{g.identitas ?? "-"}</td>
+                          <td className="px-2 py-3 sm:px-5">
                             <Peran admin={g.is_admin} />
                           </td>
-                          <td className="px-5 py-3 text-muted-foreground">{tanggal(g.created_at)}</td>
+                          <td className="px-2 py-3 sm:px-5 text-muted-foreground">{tanggal(g.created_at)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -591,33 +602,33 @@ export default function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setTab("undang")}
-                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600"
+                  className="inline-flex h-9 items-center gap-2 rounded-lg border-2 border-yellow-400 bg-emerald-900 px-4 text-sm font-bold text-white transition hover:bg-emerald-800"
                 >
                   <UserPlus className="h-4 w-4" />
                   Undang Guru
                 </button>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[520px] text-left text-sm">
-                  <thead className="border-y border-emerald-100/70 bg-slate-50/70 text-xs text-slate-600 dark:bg-muted/40">
+                <table className="w-full sm:min-w-[520px] text-left text-sm">
+                  <thead className="border-y border-slate-100 bg-slate-50/70 text-xs text-slate-600">
                     <tr>
-                      <th className="px-5 py-2.5 font-semibold">#</th>
-                      <th className="px-5 py-2.5 font-semibold">Nama</th>
-                      <th className="px-5 py-2.5 font-semibold">NIP</th>
-                      <th className="px-5 py-2.5 font-semibold">Peran</th>
-                      <th className="px-5 py-2.5 font-semibold">Dibuat</th>
+                      <th className="px-2 py-2.5 sm:px-5 font-semibold">#</th>
+                      <th className="px-2 py-2.5 sm:px-5 font-semibold">Nama</th>
+                      <th className="px-2 py-2.5 sm:px-5 font-semibold">NIP</th>
+                      <th className="px-2 py-2.5 sm:px-5 font-semibold">Peran</th>
+                      <th className="px-2 py-2.5 sm:px-5 font-semibold">Dibuat</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-emerald-50">
                     {guruTersaring.map((g, i) => (
                       <tr key={g.id} className="transition hover:bg-emerald-50/40">
-                        <td className="px-5 py-3 text-muted-foreground">{i + 1}</td>
-                        <td className="px-5 py-3 font-medium">{g.nama}</td>
-                        <td className="px-5 py-3 text-muted-foreground">{g.identitas ?? "-"}</td>
-                        <td className="px-5 py-3">
+                        <td className="px-2 py-3 sm:px-5 text-muted-foreground">{i + 1}</td>
+                        <td className="px-2 py-3 sm:px-5 font-medium">{g.nama}</td>
+                        <td className="px-2 py-3 sm:px-5 text-muted-foreground">{g.identitas ?? "-"}</td>
+                        <td className="px-2 py-3 sm:px-5">
                           <Peran admin={g.is_admin} />
                         </td>
-                        <td className="px-5 py-3 text-muted-foreground">{tanggal(g.created_at)}</td>
+                        <td className="px-2 py-3 sm:px-5 text-muted-foreground">{tanggal(g.created_at)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -663,7 +674,7 @@ export default function AdminDashboard() {
                 type="button"
                 onClick={kirim}
                 disabled={loading}
-                className="mt-4 h-11 rounded-xl bg-emerald-500 px-8 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-60"
+                className="mt-4 h-11 rounded-lg border-2 border-yellow-400 bg-emerald-900 px-8 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:opacity-60"
               >
                 {loading ? "Mengirim..." : "Kirim Undangan"}
               </button>

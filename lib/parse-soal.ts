@@ -1,4 +1,4 @@
-export type TipeImpor = "pilihan_ganda" | "multi_pilih" | "benar_salah" | "isian" | "esai";
+﻿export type TipeImpor = "pilihan_ganda" | "multi_pilih" | "benar_salah" | "isian" | "esai";
 
 export type SoalImpor = {
   tipe: TipeImpor;
@@ -7,18 +7,9 @@ export type SoalImpor = {
   kunci: number[];
   isian: string;
   poin: number;
-  waktu: number;
 };
 
-const WAKTU: Record<TipeImpor, number> = {
-  pilihan_ganda: 30,
-  multi_pilih: 60,
-  benar_salah: 20,
-  isian: 60,
-  esai: 300,
-};
-
-const RE_SOAL = /^(\d{1,3})\s*[.)]\s*(.*)$/;
+const RE_SOAL = /^(\d{1,3})\s*[.)](?!\d)\s*(.*)$/;
 const RE_OPSI = /^\(?([A-Fa-f])\s*[.)]\s*(.*)$/;
 const RE_JAWAB = /^(?:jawaban|kunci(?:\s+jawaban)?|jwb)\s*[:=]\s*(.*)$/i;
 const RE_ESAI = /^\[\s*esai\s*\]\s*/i;
@@ -50,7 +41,6 @@ export function parseSoal(teks: string): { soal: SoalImpor[]; peringatan: string
         kunci: [],
         isian: "",
         poin: 10,
-        waktu: WAKTU[tipe],
         ...p,
       });
 
@@ -83,14 +73,14 @@ export function parseSoal(teks: string): { soal: SoalImpor[]; peringatan: string
     // Tanpa pilihan
     const j = (d.jawaban ?? "").trim();
     if (!j) return tulis("esai", {});
-    const lower = j.toLowerCase();
+    const lower = j.toLowerCase().replace(/[.!]+$/, "");
     if (lower === "benar" || lower === "salah")
       return tulis("benar_salah", {
         pilihan: ["Benar", "Salah"],
         kunci: [lower === "benar" ? 0 : 1],
       });
-    const daftar = j.split(/[,;/]/).map((x) => x.trim()).filter(Boolean);
-    tulis("isian", { isian: daftar.join(", ") });
+    const daftar = j.split(";").map((x) => x.trim()).filter(Boolean);
+    tulis("isian", { isian: daftar.join("; ") });
   };
 
   for (const mentah of teks.replace(/\u00a0/g, " ").split(/\r?\n/)) {

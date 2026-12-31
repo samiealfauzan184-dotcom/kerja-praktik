@@ -1,8 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Monitor, Pause, Play } from "lucide-react";
-import { IKON, useKonten } from "@/lib/konten";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { useKonten } from "@/lib/konten";
+import GaleriFasilitas from "./galeri-fasilitas";
+
+import { useSyncExternalStore } from "react";
+
+const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+function subscribeMotion(cb: () => void) {
+  const mq = window.matchMedia(MOTION_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
 
 const AUTOPLAY_MS = 4500;
 
@@ -12,7 +22,9 @@ export default function Fasilitas() {
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [hovered, setHovered] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = useSyncExternalStore(subscribeMotion, () => window.matchMedia(MOTION_QUERY).matches, () => false);
+  const [buka, setBuka] = useState<(typeof daftar)[number] | null>(null);
+  const tutup = useCallback(() => setBuka(null), []);
 
   const total = daftar.length;
 
@@ -54,19 +66,12 @@ export default function Fasilitas() {
     setActive(nearest);
   }, [total]);
 
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
 
   useEffect(() => {
-    if (!playing || hovered || reducedMotion || total === 0) return;
+    if (buka || !playing || hovered || reducedMotion || total === 0) return;
     const id = setTimeout(next, AUTOPLAY_MS);
     return () => clearTimeout(id);
-  }, [playing, hovered, reducedMotion, active, next, total]);
+  }, [playing, hovered, reducedMotion, active, next, total, buka]);
 
   const autoplayOn = playing && !hovered && !reducedMotion;
 
@@ -149,40 +154,23 @@ export default function Fasilitas() {
           >
             {daftar.map((f, i) => {
               const isActive = i === active;
-              const Icon = IKON[f.ikon] ?? Monitor;
               return (
                 <article
                   key={f.id}
-                  aria-roledescription="slide"
+                  aria-roledescription="slide" tabIndex={0} onClick={() => setBuka(f)} onKeyDown={(e) => { if (e.key === "Enter") setBuka(f); }}
                   aria-label={`${i + 1} dari ${total}`}
-                  className={`group w-[85%] shrink-0 snap-start overflow-hidden rounded-3xl border bg-white shadow-sm transition duration-500 sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] dark:bg-card ${
+                  className={`group cursor-pointer w-full shrink-0 snap-center snap-always sm:snap-start overflow-hidden rounded-3xl border bg-white shadow-sm transition duration-500 sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] dark:bg-card ${
                     isActive
                       ? "border-emerald-300 shadow-xl shadow-emerald-100"
                       : "border-emerald-100 opacity-90"
                   } hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-100`}
                 >
-                  <div className="relative h-56 overflow-hidden bg-gradient-to-br from-emerald-200 via-emerald-300 to-green-400">
-                    {f.gambar ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={f.gambar}
-                        loading="lazy"
-                        decoding="async"
-                        alt={f.judul}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                      />
-                    ) : (
-                      <Icon className="absolute -bottom-6 -right-6 h-44 w-44 text-white/30 transition duration-500 group-hover:rotate-6 group-hover:scale-110" />
-                    )}
-
-                    <div className="absolute left-4 top-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-md">
-                      <Icon className="h-6 w-6" />
-                    </div>
-
-                    <span className="absolute bottom-4 left-4 rounded-full bg-black/25 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
-                      {String(i + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-                    </span>
-                  </div>
+                  {f.gambar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={f.gambar} alt={f.judul} loading="lazy" decoding="async" className="block h-auto w-full" />
+                  ) : (
+                    <div className="aspect-[4/3] bg-emerald-100" />
+                  )}
 
                   <div className="p-6">
                     <h3 className="text-lg font-semibold">{f.judul}</h3>
@@ -229,6 +217,7 @@ export default function Fasilitas() {
         </div>
       </div>
 
+      {buka && (<GaleriFasilitas judul={buka.judul} foto={[...new Set([buka.gambar, ...(buka.galeri ?? [])].filter((u): u is string => !!u))]} onClose={tutup} />)}
       <style>{`
         @keyframes fasilitas-progress {
           from { width: 0%; }

@@ -1,8 +1,7 @@
-﻿import type { Metadata, Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
-import CursorTrailGate from "@/components/ui/cursor-trail-gate";
 import InviteRedirect from "@/components/ui/invite-redirect";
 
 const geistSans = Geist({
@@ -44,7 +43,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <Suspense fallback={null}>
-          <CursorTrailGate />
         </Suspense>
         <InviteRedirect />
         {children}
