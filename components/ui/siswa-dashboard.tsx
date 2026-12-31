@@ -376,7 +376,7 @@ export default function SiswaDashboard() {
           <section className={cn(panel, "max-w-2xl space-y-3 text-sm text-slate-700")}>
             <p><b>Kode tidak bisa dipakai?</b> Kode berlaku 15 menit. Minta gurumu membuka kode lagi.</p>
             <p><b>Halaman tertutup saat mengerjakan?</b> Masukkan kode yang sama selama masih berlaku. Waktu ujian tetap berjalan.</p>
-            <p><b>Nilai esai belum muncul?</b> Soal esai dinilai manual oleh guru. Sebelum dinilai, nilaimu bertanda "Nilai sementara".</p>
+            <p><b>Nilai esai belum muncul?</b> Soal esai dinilai manual oleh guru. Sebelum dinilai, nilaimu bertanda &ldquo;Nilai sementara&rdquo;.</p>
           </section>
         )}
       </main>

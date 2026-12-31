@@ -73,7 +73,7 @@ export function parseSoal(teks: string): { soal: SoalImpor[]; peringatan: string
     // Tanpa pilihan
     const j = (d.jawaban ?? "").trim();
     if (!j) return tulis("esai", {});
-    const lower = j.toLowerCase();
+    const lower = j.toLowerCase().replace(/[.!]+$/, "");
     if (lower === "benar" || lower === "salah")
       return tulis("benar_salah", {
         pilihan: ["Benar", "Salah"],

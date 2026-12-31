@@ -111,7 +111,8 @@ function NilaiEsai() {
   }, [id, router]);
 
   useEffect(() => {
-    muat();
+    const t = setTimeout(() => void muat(), 0);
+    return () => clearTimeout(t);
   }, [muat]);
 
   return (
