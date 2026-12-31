@@ -1,7 +1,7 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, GraduationCap } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import { TiltedGridHero } from "@/components/ui/tilted-grid-hero";
 import { useKonten, type Jurusan } from "@/lib/konten";
 
@@ -102,22 +102,15 @@ function Judul({ tahun }: { tahun: string }) {
 function TombolDaftar({ link }: { link: string }) {
   return (
     <div className="pointer-events-auto relative inline-flex">
-      <span
-        aria-hidden
-        className="absolute inset-0 rounded-full bg-emerald-400/40 motion-safe:animate-ping [animation-duration:2.6s]"
-      />
       <a
         href={link || "#"}
-        className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-gradient-to-r from-emerald-500 via-emerald-500 to-lime-500 py-3.5 pl-8 pr-4 text-base font-bold text-white shadow-xl shadow-emerald-300/60 transition duration-300 hover:-translate-y-1 hover:scale-105 hover:shadow-2xl hover:shadow-emerald-400/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 active:scale-95"
+        className="group relative inline-flex items-center justify-center overflow-hidden rounded-full bg-gradient-to-r from-emerald-500 via-emerald-500 to-lime-500 px-10 py-4 text-base font-bold text-white shadow-xl shadow-emerald-300/60 transition duration-300 hover:-translate-y-1 hover:scale-105 hover:shadow-2xl hover:shadow-emerald-400/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 active:scale-95"
       >
         <span
           aria-hidden
           className="ppdb-shine pointer-events-none absolute inset-y-0 w-1/4 -skew-x-12 bg-white/40"
         />
         <span className="relative">Daftar Sekarang</span>
-        <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/25 transition duration-300 group-hover:translate-x-1 group-hover:bg-white group-hover:text-emerald-600">
-          <ArrowRight className="h-5 w-5" />
-        </span>
       </a>
     </div>
   );
@@ -162,7 +155,6 @@ export default function Ppdb() {
         <TiltedGridHero
           key={gambar.map((g) => g.src.length).join("-")}
           images={gambar}
-          arrows
           label="Daftar jurusan"
           speed={5}
           tileHeight={28}

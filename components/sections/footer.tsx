@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowUp, Clock, Mail, MapPin, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { useKonten } from "@/lib/konten";
 
 const NAMA_SEKOLAH = "SMKN Pertanian 1 Sukaraja";
@@ -113,7 +113,7 @@ export default function Footer() {
             href="#"
             className="inline-flex items-center gap-2 rounded-full border border-emerald-700 px-4 py-2 text-emerald-100 transition hover:bg-emerald-500 hover:text-white"
           >
-            Kembali ke atas <ArrowUp className="h-4 w-4" />
+            Kembali ke atas 
           </a>
         </div>
       </div>

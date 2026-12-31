@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -13,8 +13,6 @@ import {
 } from "motion/react";
 import {
   AlertCircle,
-  ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -346,7 +344,6 @@ export default function AuthCard({
         href="/"
         className="absolute left-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-4 py-2 text-sm font-medium text-emerald-700 backdrop-blur transition hover:bg-emerald-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:left-6 sm:top-6"
       >
-        <ArrowLeft className="h-4 w-4" />
         Beranda
       </Link>
 
@@ -547,7 +544,6 @@ export default function AuthCard({
                   ) : (
                     <>
                       {copy.submit}
-                      <ArrowRight className="h-4 w-4" />
                     </>
                   )}
                 </OriginButton>

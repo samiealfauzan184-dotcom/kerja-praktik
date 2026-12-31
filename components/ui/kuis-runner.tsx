@@ -5,7 +5,7 @@ import LoadingAnimasi from "@/components/ui/loading-animasi";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
-  AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Clock, Send, TriangleAlert,
+  AlertCircle, CheckCircle2, Clock, Send, TriangleAlert,
 } from "lucide-react";
 import AntiCurang from "@/components/ui/anti-curang";
 import { getSupabase } from "@/lib/supabase";
@@ -232,7 +232,7 @@ export default function KuisRunner() {
               <div className="mt-6 flex justify-between">
                 <button type="button" onClick={() => router.push("/siswa")} className={putih}>Kembali</button>
                 <button type="button" onClick={mulai} className={hijau}>
-                  {info.sudah_mulai ? "Lanjutkan" : "Mulai"} <ArrowRight className="h-4 w-4" />
+                  {info.sudah_mulai ? "Lanjutkan" : "Mulai"} 
                 </button>
               </div>
             </>
@@ -356,7 +356,7 @@ export default function KuisRunner() {
 
           <div className="flex flex-wrap justify-between gap-3 border-t border-slate-200 p-5">
             <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)} className={putih}>
-              <ArrowLeft className="h-4 w-4" /> Sebelumnya
+               Sebelumnya
             </button>
             <div className="flex flex-wrap gap-3">
               <button
@@ -371,7 +371,7 @@ export default function KuisRunner() {
                 Lewati
               </button>
               <button type="button" disabled={terakhir} onClick={() => setIndex(index + 1)} className={hijau}>
-                Selanjutnya <ArrowRight className="h-4 w-4" />
+                Selanjutnya 
               </button>
             </div>
           </div>

@@ -1,7 +1,6 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /* ── Tilted Grid Hero (versi bisa digeser) ───────────────────────
@@ -11,7 +10,7 @@ import { cn } from "@/lib/utils";
  * Perbedaan dari versi asli: gerak tidak lagi memakai CSS keyframes,
  * tetapi digerakkan oleh JS (requestAnimationFrame) supaya kartu bisa:
  *   - digeser dengan drag mouse / swipe jari (ada inersia),
- *   - digeser dengan tombol panah di layar dan tombol ← → keyboard,
+ *   - digeser dengan tombol panah di layar dan tombol keyboard,
  *   - berjalan otomatis, dan berhenti sementara saat kursor di atasnya.
  * ─────────────────────────────────────────────────────────────── */
 
@@ -379,7 +378,7 @@ export function TiltedGridHero({
             className="absolute left-3 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-200 bg-white/90 text-emerald-700 shadow-md backdrop-blur transition hover:scale-110 hover:bg-emerald-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:left-6"
             style={{ top: `${axis}%` }}
           >
-            <ChevronLeft className="h-5 w-5" />
+            
           </button>
           <button
             type="button"
@@ -388,7 +387,7 @@ export function TiltedGridHero({
             className="absolute right-3 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-200 bg-white/90 text-emerald-700 shadow-md backdrop-blur transition hover:scale-110 hover:bg-emerald-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:right-6"
             style={{ top: `${axis}%` }}
           >
-            <ChevronRight className="h-5 w-5" />
+            
           </button>
         </>
       )}

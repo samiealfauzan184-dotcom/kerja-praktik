@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   AlignLeft,
-  ArrowLeft,
   CheckCheck,
   CircleDot,
   Copy,
@@ -318,10 +317,8 @@ export default function KuisBuilder() {
             type="button"
             onClick={() => router.push("/guru")}
             aria-label="Kembali ke dashboard"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200 text-emerald-700 transition hover:bg-emerald-500 hover:text-white"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
+            className="flex h-10 px-4 text-sm font-semibold shrink-0 items-center justify-center rounded-xl border border-emerald-200 text-emerald-700 transition hover:bg-emerald-500 hover:text-white"
+          >Kembali</button>
 
           <button
             type="button"
